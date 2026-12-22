@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import GuideView, { Copy } from "@/components/Guide";
+import Unstick from "@/components/Unstick";
 import { toMarkdown } from "@/lib/format";
 import { getGuide } from "@/lib/store";
 
@@ -26,9 +27,11 @@ export default async function Page({ params }: Props) {
         <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 18 }}>
           <Copy className="btn" text={url}>Copy link</Copy>
           <Copy className="btn alt" text={toMarkdown(g, url)}>Copy as Markdown for an agent</Copy>
+          <a className="btn alt" href="#stuck">I&apos;m stuck</a>
           <Link className="btn alt" href={`/generate?q=${encodeURIComponent(g.app.domain)}&fresh=1`} prefetch={false}>Research it again</Link>
         </div>
       </GuideView>
+      <div style={{ borderTop: "1px solid var(--line)" }}><Unstick slug={g.slug} name={g.app.name} examples={g.blockers.slice(0, 3).map((b) => b.symptom)} /></div>
       <div className="ice"><div className="wrap band cols">
         <section><h2>What checking changed</h2>
           {g.review && <ul className="list">{g.review.notes.map((n, i) => <li key={i}><b>Rechecked. </b>{n}</li>)}</ul>}

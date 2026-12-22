@@ -18,7 +18,7 @@ export function Copy({ text, children = "Copy", className = "copy" }: { text: st
   );
 }
 
-function Evidence({ g, path, ev }: { g: PartialGuide; path: string; ev?: Ev }) {
+export function Evidence({ g, path, ev }: { g: PartialGuide; path: string; ev?: Ev }) {
   const label = g.labels?.[path] as Label | undefined;
   if (!label) return null; // still streaming
   return (

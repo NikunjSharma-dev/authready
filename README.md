@@ -18,7 +18,8 @@ Existing setup docs, including good ones, cover the clicks. They seldom say how 
 4. **Four labels:** tested, documented, reported, unverified. "Unknown" is a valid answer and has its own section.
 5. **The agent stops at the login.** It checks public endpoints with a made-up client ID and finds where sign-in starts. It does not create accounts, register clients or submit anything.
 6. **One pipeline.** Ready guides and live guides come from the same agent.
-7. **Guides are for agents too.** Add `.md` to any guide URL, or use `/llms.txt`.
+7. **Help with your exact blocker.** Each guide has a "Stuck?" box. Paste an error or a reviewer's email and the agent researches it, checks its quotes the same way, and drafts a reply. The draft never says work is done. Those lines come as brackets to confirm. Emails and secrets are hidden first, and nothing pasted is saved.
+8. **Guides are for agents too.** Add `.md` to any guide URL, or use `/llms.txt`.
 
 We left out all 100 guides, accounts, comparison pages and automated form filling.
 
@@ -29,6 +30,7 @@ We left out all 100 guides, accounts, comparison pages and automated form fillin
 | Part | File |
 |---|---|
 | Agent loop and prompts | `lib/agent.ts` |
+| Help with a pasted error or rejection | `lib/unstick.ts` |
 | Quote checks and labels | `lib/evidence.ts` |
 | Live endpoint tests | `lib/tests.ts` |
 | Search, page reading, blocked private hosts | `lib/net.ts` |
@@ -57,7 +59,8 @@ npm run guides -- "Zoom" "Notion"   # add guides to data/guides
 - Difficulty and hands-on time are the model's estimates.
 - A matching quote proves the words are on the page, not that the provider still works that way. Reports skew slow, because people post when they are stuck.
 - Live guides use a smaller model. They are thinner than the ready ones and vary between runs.
-- Free model and search tiers can be slow or run out. The app retries, falls back and then says so. Live runs are capped at 80 a day.
+- Free model and search tiers can be slow or run out. The app retries, falls back and then says so. Live runs are capped at 80 a day, and "Stuck?" answers at 200.
+- "Stuck?" answers get the quote check but not the second model pass. Hiding secrets is pattern matching, so remove them yourself too.
 - Pages that block readers or need JavaScript can be missed.
 
 ## Getting to 100 guides

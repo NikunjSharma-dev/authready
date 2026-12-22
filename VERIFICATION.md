@@ -30,3 +30,4 @@ Checks were done on 23 December 2026. Each guide also lists its own endpoint tes
 - The first checker saw too little text around each quote and removed correct details. It now sees more context.
 - Official docs hosted on readme.io were labelled third party. Fixed for common docs hosts.
 - One live run hung while writing. We did not find the exact cause. Each model call now has time and length limits, and the page tells you when a run fails.
+- The first "Stuck?" version drafted a reply telling Google that fixes were already made. Changes are now always shown as items to confirm.

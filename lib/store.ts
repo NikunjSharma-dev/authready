@@ -46,12 +46,11 @@ export async function liveGuides(): Promise<{ slug: string; at: string }[]> {
 }
 
 /** Counts runs per day in storage, so the cap holds across server instances. */
-export async function takeRunSlot() {
+export async function takeRunSlot(kind = "runs", cap = Number(process.env.DAILY_RUN_CAP || 80)) {
   if (!hasBlob()) return true;
   const day = new Date().toISOString().slice(0, 10);
-  const cap = Number(process.env.DAILY_RUN_CAP || 80);
-  const r = await list({ prefix: `runs/${day}/`, limit: 1000 });
+  const r = await list({ prefix: `${kind}/${day}/`, limit: 1000 });
   if (r.blobs.length >= cap) return false;
-  await put(`runs/${day}/run.txt`, "1", { access: "private", addRandomSuffix: true });
+  await put(`${kind}/${day}/run.txt`, "1", { access: "private", addRandomSuffix: true });
   return true;
 }

@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { condense, labelFor, quoteFound } from "./evidence";
 import { mins, waitText } from "./format";
 import { assertPublic } from "./net";
+import { redact, replyText } from "./unstick";
 
 test("a copied quote is found through markdown and typography", () => {
   const page = "Apps in **Testing** mode expire [refresh tokens](https://x.y) after 7 days – “always”.";
@@ -24,6 +25,16 @@ test("long pages are cut to budget and keep the OAuth passages", () => {
   const filler = Array.from({ length: 300 }, (_, i) => `Filler paragraph ${i} about company culture and lunch.`).join("\n\n");
   const out = condense(filler + "\n\nRedirect URI must use https and refresh token scope review applies.\n\n" + filler, 3000);
   assert.ok(out.length < 4500 && out.includes("Redirect URI must use https"));
+});
+test("pasted secrets and emails are hidden, error codes are kept", () => {
+  const out = redact('jo@acme.com got redirect_uri_mismatch client_secret=abcd1234efgh {"access_token":"xoxb-99"} Authorization: Bearer abc.def-12345 code=4/0AbCdEf id 1234567890-abcdefghijklmnopqrstuv0123456789.apps.googleusercontent.com');
+  for (const leak of ["jo@acme", "abcd1234", "abc.def", "0AbCdEf", "xoxb-99", "abcdefghijklmnop"]) assert.ok(!out.includes(leak), leak + " in " + out);
+  assert.ok(out.includes("redirect_uri_mismatch"));
+  assert.ok(redact("Error AADSTS700016 and invalid_team_for_non_distributed_app").includes("invalid_team_for_non_distributed_app"));
+});
+test("a drafted reply never states a change as fact", () => {
+  const out = replyText({ opening: "Hello.", changes: ["We added the disclosure at [URL]", "Confirm: We recorded a new video"], closing: "Please look again." });
+  assert.equal(out, "Hello.\n\n- [Confirm: We added the disclosure at URL]\n- [Confirm: We recorded a new video]\n\nPlease look again.");
 });
 test("times read naturally", () => {
   const w = (minDays: number | null, maxDays: number | null, kind: "none" | "review" = "review") => waitText({ kind, minDays, maxDays, documented: null, reported: null });
