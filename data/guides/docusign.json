@@ -1,0 +1,842 @@
+{
+  "headline": "Testing is easy, but public launch is gated: Partner Program, a production account and Go-Live review, with no reliable total timeline.",
+  "startHere": "Create a free Docusign developer account today, then apply to the Docusign Partner Program right away because public launch depends on it.",
+  "needOwnApp": {
+    "text": "If your customers connect their own Docusign accounts through your app, you need your own integration key launched as a public integration; internal-only use can launch as a private custom integration instead.",
+    "evidence": [
+      {
+        "source": "S10",
+        "quote": "You are building a public integration that multiple Docusign customers will authorize and use with their own Docusign accounts."
+      },
+      {
+        "source": "S10",
+        "quote": "Your integration will be used internally by your employees or your customers’"
+      }
+    ]
+  },
+  "difficulty": {
+    "testing": 2,
+    "launch": 5,
+    "reasons": [
+      "Partner Program required for public apps",
+      "Paid or partner-provided production account",
+      "Go-Live review can stall or decline"
+    ]
+  },
+  "handsOn": {
+    "minMinutes": 360,
+    "maxMinutes": 960
+  },
+  "wait": {
+    "kind": "partner",
+    "minDays": null,
+    "maxDays": null,
+    "documented": {
+      "text": "Docusign says manual Go-Live reviews typically take 24 to 48 hours.",
+      "evidence": [
+        {
+          "source": "S10",
+          "quote": "Manual reviews are typically completed within 24–48 hours."
+        }
+      ]
+    },
+    "reported": {
+      "text": "Forum posts from late 2024 and early 2025 report waits from over a week to more than two months, and a Docusign employee said in November 2024 that reviews can take up to 7 days.",
+      "evidence": [
+        {
+          "source": "S6",
+          "quote": "Go-Live reviews can take up to 7 days, we are processing them as we are able to."
+        },
+        {
+          "source": "S11",
+          "quote": "The first two times I tried it took 10-14 days and in the end the review was declined."
+        },
+        {
+          "source": "S11",
+          "quote": "Actually, we only managed to get our integration key into the production environment today after more than two months."
+        }
+      ]
+    }
+  },
+  "beforeApproval": {
+    "text": "You can build and test against developer (demo) accounts before approval, but documents there are watermarked and not legally binding, so it is not usable for real customer agreements.",
+    "evidence": [
+      {
+        "source": "S9",
+        "quote": "Documents sent from this environment are not legally binding and are watermarked."
+      },
+      {
+        "source": "S10",
+        "quote": "you must promote your application’s integration key (IK) from your developer account to a production Docusign account."
+      }
+    ]
+  },
+  "consoleUrl": "https://apps.docusign.com/dev-console/integrations",
+  "prerequisites": [
+    {
+      "text": "Join the Docusign Partner Program before you can launch a public integration.",
+      "evidence": [
+        {
+          "source": "S10",
+          "quote": "To launch a public integration, you must join the Docusign Partner Program"
+        }
+      ],
+      "blocker": true
+    },
+    {
+      "text": "Have a paid production account to manage the integration, unless you qualify for a free one as an ISV partner.",
+      "evidence": [
+        {
+          "source": "S10",
+          "quote": "You have a paid production account to manage the integration in production. ISV partners may qualify for a free management account through the partner program."
+        }
+      ],
+      "blocker": true
+    },
+    {
+      "text": "If you embed Docusign in your product and send through your own Docusign account, you need ISV Embed partner licensing instead.",
+      "evidence": [
+        {
+          "source": "S10",
+          "quote": "Embedded integrations require ISV Embed partner licensing."
+        }
+      ],
+      "blocker": true
+    },
+    {
+      "text": "Get administrator or developer access on the production account.",
+      "evidence": [
+        {
+          "source": "S10",
+          "quote": "You have administrator access or developer access to the production account."
+        }
+      ],
+      "blocker": false
+    },
+    {
+      "text": "Be ready to complete identity verification if you go live through the Developer Console.",
+      "evidence": [
+        {
+          "source": "S10",
+          "quote": "The Developer Console Go-Live process requires account-level Identity Verification for most accounts prior to submitting an app"
+        }
+      ],
+      "blocker": false
+    }
+  ],
+  "steps": [
+    {
+      "title": "Create a developer account",
+      "phase": "create",
+      "owner": "you",
+      "ownerWhy": "Account signup and terms need a person.",
+      "minutes": 10,
+      "detail": "Sign up for a free developer account. This is your demo environment for building and testing.",
+      "values": [
+        {
+          "label": "Signup URL",
+          "value": "https://www.docusign.com/developers/sandbox"
+        }
+      ],
+      "agentPrompt": null,
+      "evidence": [
+        {
+          "source": "S9",
+          "quote": "enables you to develop and test your app in the developer environment"
+        }
+      ]
+    },
+    {
+      "title": "Apply to the Partner Program",
+      "phase": "approve",
+      "owner": "you",
+      "ownerWhy": "Company details and legal terms are yours to accept.",
+      "minutes": 45,
+      "detail": "Apply now, before the build is finished, since public launch requires membership. Ask about cost, timing and whether you qualify for a free production account.",
+      "values": [
+        {
+          "label": "Application page",
+          "value": "https://partners.docusign.com/s/join-now"
+        }
+      ],
+      "agentPrompt": null,
+      "evidence": [
+        {
+          "source": "S10",
+          "quote": "To launch a public integration, you must join the Docusign Partner Program"
+        }
+      ]
+    },
+    {
+      "title": "Create the integration key",
+      "phase": "configure",
+      "owner": "together",
+      "ownerWhy": "You sign in; the agent supplies the values.",
+      "minutes": 20,
+      "detail": "In your developer account, open Apps and Keys and add an app using Confidential Authorization Code Grant. Add a secret key, then use ADD URI to add your callback and select SAVE. The Developer Console is an alternative.",
+      "values": [
+        {
+          "label": "Redirect URI",
+          "value": "YOUR_CALLBACK_URL"
+        }
+      ],
+      "agentPrompt": "Help me create a Docusign integration key in the developer account (Apps and Keys page) for Confidential Authorization Code Grant with redirect URI YOUR_CALLBACK_URL. Stop and ask me at any sign-in, payment, legal term or final submission. Have me store the secret key in our secret manager and never print it.",
+      "evidence": [
+        {
+          "source": "S9",
+          "quote": "You can add an app manually, setting configuration values and choosing your authentication type in the UI through the Apps and Keys page."
+        },
+        {
+          "source": "S4",
+          "quote": "Select ADD URI , which displays a new text box for you to enter the URI"
+        },
+        {
+          "source": "S3",
+          "quote": "The client secret can only be copied the first time it is displayed; it will not be visible later."
+        }
+      ]
+    },
+    {
+      "title": "Build the OAuth flow",
+      "phase": "configure",
+      "owner": "agent",
+      "ownerWhy": "Pure code work with no sign-in.",
+      "minutes": 120,
+      "detail": "Implement the authorization code exchange and refresh against the developer endpoints, and make the host configurable for production. After login, call userinfo to get each user's account and base URI.",
+      "values": [
+        {
+          "label": "Authorize URL (demo)",
+          "value": "https://account-d.docusign.com/oauth/auth"
+        },
+        {
+          "label": "Token URL (demo)",
+          "value": "https://account-d.docusign.com/oauth/token"
+        },
+        {
+          "label": "Userinfo URL (demo)",
+          "value": "https://account-d.docusign.com/oauth/userinfo"
+        },
+        {
+          "label": "Scopes (eSignature)",
+          "value": "signature extended"
+        }
+      ],
+      "agentPrompt": "Implement Docusign Confidential Authorization Code Grant with scopes 'signature extended', token refresh, and a userinfo call to get account ID and base URI. Read the client ID and secret from environment variables, keep auth hosts configurable (account-d for demo, account for production), and never print secrets or tokens. Stop and ask me at any sign-in, payment, legal term or final submission.",
+      "evidence": [
+        {
+          "source": "S1",
+          "quote": "For the developer environment, the URI is `https://account-d.docusign.com/oauth/token`"
+        },
+        {
+          "source": "S14",
+          "quote": "Applications send requests to this endpoint after authentication to obtain the base URI that will be used in subsequent API requests."
+        }
+      ]
+    },
+    {
+      "title": "Connect a test user and make API calls",
+      "phase": "test",
+      "owner": "together",
+      "ownerWhy": "You consent once; the agent runs the calls.",
+      "minutes": 45,
+      "detail": "Connect a developer account and make successful calls with the integration key. Developers report that Go-Live needs 20 successful calls and no frequent status polling.",
+      "values": [
+        {
+          "label": "Demo API base",
+          "value": "https://demo.docusign.net/restapi"
+        }
+      ],
+      "agentPrompt": "Using our Docusign demo integration, start the OAuth flow and stop so I can sign in and consent. Then make at least 20 successful, meaningful eSignature API calls without polling any envelope more than once per 20 minutes. Never print secrets or tokens, and stop and ask me at any payment, legal term or final submission.",
+      "evidence": [
+        {
+          "source": "S11",
+          "quote": "There is no problem with the automatich review (20 successful API calls, no polling)."
+        },
+        {
+          "source": "S14",
+          "quote": "Apps are limited to one GET status request per unique envelope per 15 minutes."
+        }
+      ]
+    },
+    {
+      "title": "Pass the partner app review",
+      "phase": "approve",
+      "owner": "together",
+      "ownerWhy": "Agent drafts materials; you record and submit.",
+      "minutes": 240,
+      "detail": "Open a partner support case saying you are ready for application review. Prepare the technical questionnaire, a demo video, the partner solution listing and a sales battlecard.",
+      "values": [
+        {
+          "label": "Partner support",
+          "value": "https://partners.docusign.com/s/partner-support"
+        }
+      ],
+      "agentPrompt": "Draft answers for the Docusign partner technical questionnaire (OAuth method, envelope details, features used), a demo video script covering setup, authentication and use case, and drafts of the solution listing and sales battlecard. Do not include secrets. Stop and ask me before any sign-in, legal term, payment or submission.",
+      "evidence": [
+        {
+          "source": "S12",
+          "quote": "all Docusign Partners developing General Connectors must undergo an application review for each integration they develop."
+        },
+        {
+          "source": "S12",
+          "quote": "Once the partner has completed the integration development, they should create a"
+        }
+      ]
+    },
+    {
+      "title": "Submit for Go-Live",
+      "phase": "approve",
+      "owner": "you",
+      "ownerWhy": "Identity check and final submission are human only.",
+      "minutes": 30,
+      "detail": "Using the partner or paid production account, open the integration, complete identity verification if prompted, select the public integration type, click Save, then Submit. If it shows Declined, use the form or verification link next to the status.",
+      "values": [],
+      "agentPrompt": null,
+      "evidence": [
+        {
+          "source": "S13",
+          "quote": "When you’re ready to go live, select your **integration type**, Click **Save**, and then click **Submit** for Go-Live approval."
+        },
+        {
+          "source": "S12",
+          "quote": "This production account can be used during the go-live process to promote your integration key into our production environment."
+        }
+      ]
+    },
+    {
+      "title": "Wait for Go-Live approval",
+      "phase": "approve",
+      "owner": "provider",
+      "ownerWhy": "Docusign runs the review.",
+      "minutes": 0,
+      "detail": "Watch the status in the console. If it stays pending or is declined without a reason, open a support case with your integration key.",
+      "values": [],
+      "agentPrompt": null,
+      "evidence": [
+        {
+          "source": "S11",
+          "quote": "You can open a support case and provide your integration key to determine the exact step where the review didn’t pass."
+        }
+      ]
+    },
+    {
+      "title": "Configure production",
+      "phase": "configure",
+      "owner": "together",
+      "ownerWhy": "You fetch credentials; the agent wires configuration.",
+      "minutes": 30,
+      "detail": "Once Live, get the production client ID and secret and set the production redirect URI. Switch hosts to account.docusign.com and test with one real account.",
+      "values": [
+        {
+          "label": "Authorize URL",
+          "value": "https://account.docusign.com/oauth/auth"
+        },
+        {
+          "label": "Token URL",
+          "value": "https://account.docusign.com/oauth/token"
+        },
+        {
+          "label": "Redirect URI",
+          "value": "YOUR_PRODUCTION_CALLBACK_URL"
+        }
+      ],
+      "agentPrompt": "Switch our Docusign integration to production: auth host account.docusign.com, production credentials from the secret manager, and the base URI from userinfo. Ask me to enter the secret and redirect URI in Docusign myself. Stop at any sign-in, legal term or payment, and never print secrets.",
+      "evidence": [
+        {
+          "source": "S13",
+          "quote": "Once the integration status changes to **Live**, switch the toggle from Demo to Production to access your production client ID and secret."
+        },
+        {
+          "source": "S10",
+          "quote": "After promotion, you must configure these values separately in the production environment."
+        }
+      ]
+    }
+  ],
+  "approvalChecklist": [
+    {
+      "text": "Stay within API resource limits, especially envelope status polling.",
+      "evidence": [
+        {
+          "source": "S10",
+          "quote": "Meets all applicable API resource limits"
+        },
+        {
+          "source": "S14",
+          "quote": "it will be flagged as a violation of rate limits, which can cause your app to fail"
+        }
+      ]
+    },
+    {
+      "text": "Choose the correct integration classification, which is public integration for customers using their own accounts.",
+      "evidence": [
+        {
+          "source": "S10",
+          "quote": "Uses the correct integration classification"
+        }
+      ]
+    },
+    {
+      "text": "Have 20 successful API calls on the integration key (developer reports, 2024 to 2025).",
+      "evidence": [
+        {
+          "source": "S11",
+          "quote": "There is no problem with the automatich review (20 successful API calls, no polling)."
+        }
+      ]
+    },
+    {
+      "text": "For partner review, submit a technical questionnaire covering OAuth method, envelope details and features used.",
+      "evidence": [
+        {
+          "source": "S12",
+          "quote": "Technical information around the integration, such as OAuth method, envelope details, and Docusign features that are used."
+        }
+      ]
+    },
+    {
+      "text": "For partner review, record a demo video of the working integration from setup through authentication and use case.",
+      "evidence": [
+        {
+          "source": "S12",
+          "quote": "A recording of the actual, functional integration, which should be structured as a typical walkthrough of configuring your integration, authentication, and use case"
+        }
+      ]
+    },
+    {
+      "text": "For partner review, provide your solution listing details and a sales battlecard.",
+      "evidence": [
+        {
+          "source": "S12",
+          "quote": "Provide details about your company vision, joint value proposition, and solution"
+        },
+        {
+          "source": "S12",
+          "quote": "Partner company details to assist Docusign field sales and support teams."
+        }
+      ]
+    }
+  ],
+  "gotchas": [
+    {
+      "text": "The redirect URI must match a registered one exactly.",
+      "evidence": [
+        {
+          "source": "S3",
+          "quote": "That URI must exactly match one of the redirect URIs you define for your integration key"
+        }
+      ]
+    },
+    {
+      "text": "Redirect URI changes can take up to five minutes to apply.",
+      "evidence": [
+        {
+          "source": "S4",
+          "quote": "Changes or additions to your redirect URIs can take up to five minutes to fully propagate across the Docusign platform."
+        }
+      ]
+    },
+    {
+      "text": "Access tokens last one to eight hours depending on grant type, so refresh using the expires_in value.",
+      "evidence": [
+        {
+          "source": "S3",
+          "quote": "Access tokens last from one to eight hours, depending on the grant type used to obtain the access token."
+        }
+      ]
+    },
+    {
+      "text": "Request the extended scope, or users must log in again about 30 days after first login.",
+      "evidence": [
+        {
+          "source": "S1",
+          "quote": "If you do not have the `extended` scope, a new refresh token is issued that has the same expiration date as the original token"
+        }
+      ]
+    },
+    {
+      "text": "The default limit is 3,000 requests per hour per account, shared by all apps on that account.",
+      "evidence": [
+        {
+          "source": "S14",
+          "quote": "The maximum number of requests that can be made in an hour from all apps associated with an account."
+        },
+        {
+          "source": "S14",
+          "quote": "This value is 3,000 by default."
+        }
+      ]
+    },
+    {
+      "text": "Use Docusign Connect webhooks, or poll each envelope no more than every 20 minutes.",
+      "evidence": [
+        {
+          "source": "S14",
+          "quote": "To avoid exceeding this limit, design your app to poll at 20-minute intervals rather than 15"
+        }
+      ]
+    },
+    {
+      "text": "Secrets and redirect URIs do not carry over to production automatically.",
+      "evidence": [
+        {
+          "source": "S10",
+          "quote": "Configuration settings such as secrets and redirect URIs are not copied automatically."
+        }
+      ]
+    }
+  ],
+  "blockers": [
+    {
+      "symptom": "Go-Live is declined and no reason is given.",
+      "fix": "Use the form link on the status if there is one, check your logs for polling violations, and open a support case with your integration key.",
+      "evidence": [
+        {
+          "source": "S11",
+          "quote": "I didn’t get a mail or any sort of information about the decline."
+        },
+        {
+          "source": "S7",
+          "quote": "Select the form link provided with this status and provide additional information about your account."
+        }
+      ]
+    },
+    {
+      "symptom": "Status stays pending far longer than the stated time.",
+      "fix": "Open a support case through your partner or paid support channel.",
+      "evidence": [
+        {
+          "source": "S2",
+          "quote": "the status has been stuck at \"Pending review - Review may take up to 48 hours\" ever since."
+        }
+      ]
+    },
+    {
+      "symptom": "Support will not help with your API problem.",
+      "fix": "Get a paid support plan or enroll in the Partner Program.",
+      "evidence": [
+        {
+          "source": "S10",
+          "quote": "Contact Docusign Support if you have a paid support plan or are enrolled in the Docusign Partner Program"
+        }
+      ]
+    },
+    {
+      "symptom": "Refreshing a token fails.",
+      "fix": "Send the user through the consent flow again to get new tokens.",
+      "evidence": [
+        {
+          "source": "S1",
+          "quote": "If you receive any errors during the refresh operation, your integration should prompt the user to log in again"
+        }
+      ]
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "What does the Partner Program cost, and how long do entry and app review take?",
+      "howToFindOut": "Ask on the Partner Program application or in a partner support case."
+    },
+    {
+      "question": "Does Go-Live through the new Developer Console (open beta) also require the Partner Program for public apps? The requirement is documented under the legacy process.",
+      "howToFindOut": "Ask Partner Program support before you budget or plan the launch date."
+    },
+    {
+      "question": "What are the current automated Go-Live criteria, such as the number of successful calls?",
+      "howToFindOut": "Read the eSignature Go-Live requirements page and check the status screen for your integration key."
+    },
+    {
+      "question": "What are the redirect URI rules for HTTPS and localhost?",
+      "howToFindOut": "Try saving both your local and production callbacks on the integration key, and check the redirect URI documentation."
+    },
+    {
+      "question": "Do any scopes trigger extra review?",
+      "howToFindOut": "List your planned scopes in the partner support case and ask."
+    }
+  ],
+  "labels": {
+    "needOwnApp": "documented",
+    "wait.documented": "documented",
+    "wait.reported": "reported",
+    "beforeApproval": "documented",
+    "prerequisites.0": "documented",
+    "prerequisites.1": "documented",
+    "prerequisites.2": "documented",
+    "prerequisites.3": "documented",
+    "prerequisites.4": "documented",
+    "steps.0": "documented",
+    "steps.1": "documented",
+    "steps.2": "documented",
+    "steps.3": "documented",
+    "steps.4": "documented",
+    "steps.5": "documented",
+    "steps.6": "documented",
+    "steps.7": "reported",
+    "steps.8": "documented",
+    "approvalChecklist.0": "documented",
+    "approvalChecklist.1": "documented",
+    "approvalChecklist.2": "reported",
+    "approvalChecklist.3": "documented",
+    "approvalChecklist.4": "documented",
+    "approvalChecklist.5": "documented",
+    "gotchas.0": "documented",
+    "gotchas.1": "documented",
+    "gotchas.2": "documented",
+    "gotchas.3": "documented",
+    "gotchas.4": "documented",
+    "gotchas.5": "documented",
+    "gotchas.6": "documented",
+    "blockers.0": "reported",
+    "blockers.1": "reported",
+    "blockers.2": "documented",
+    "blockers.3": "documented"
+  },
+  "checkLog": [
+    {
+      "kind": "corrected",
+      "before": "Docusign says manual Go-Live reviews typically take 24 to 48 hours, but this does not cover Partner Program entry or partner app review.",
+      "after": "Docusign says manual Go-Live reviews typically take 24 to 48 hours.",
+      "why": "Source never says what the figure excludes."
+    },
+    {
+      "kind": "corrected",
+      "before": "Create a developer account. Sign up for a free developer account at the sandbox page. This is your demo environment for building and testing.",
+      "after": "Sign up for a free developer account. This is your demo environment for building and testing.",
+      "why": "No sandbox page is mentioned."
+    },
+    {
+      "kind": "corrected",
+      "before": "Create the integration key. In your developer account, open Apps and Keys and add an app using Confidential Authorization Code Grant. Add a secret key, then use ADD URI to add your callback and select SAVE. The Developer Console is an alternative if you already have a production account with a developer role.",
+      "after": "In your developer account, open Apps and Keys and add an app using Confidential Authorization Code Grant. Add a secret key, then use ADD URI to add your callback and select SAVE. The Developer Console is an alternative.",
+      "why": "Evidence doesn't state the Developer Console's account or role condition."
+    }
+  ],
+  "tests": [
+    {
+      "id": "T1",
+      "name": "Discovery document on developers.docusign.com",
+      "result": "developers.docusign.com publishes OAuth metadata. Authorize URL https://developers.docusign.com/_mcp/oauth/authorize. Token URL https://developers.docusign.com/_mcp/oauth/token. PKCE methods: S256. It advertises client self-registration at https://developers.docusign.com/_mcp/oauth/register.",
+      "pass": true
+    },
+    {
+      "id": "T2",
+      "name": "Discovery document on account.docusign.com",
+      "result": "account.docusign.com publishes OAuth metadata. Authorize URL https://account.docusign.com/oauth/auth. Token URL https://account.docusign.com/oauth/token. PKCE methods: not stated. It does not advertise client self-registration.",
+      "pass": true
+    },
+    {
+      "id": "T3",
+      "name": "Discovery document on mcp.docusign.com",
+      "result": "mcp.docusign.com publishes OAuth metadata. Authorize URL https://account.docusign.com/oauth/auth. Token URL https://account.docusign.com/oauth/token. PKCE methods: S256. It does not advertise client self-registration. This is the MCP server, which is separate from the main API.",
+      "pass": true
+    },
+    {
+      "id": "T4",
+      "name": "Discovery document on account-d.docusign.com",
+      "result": "account-d.docusign.com publishes OAuth metadata. Authorize URL https://account-d.docusign.com/oauth/auth. Token URL https://account-d.docusign.com/oauth/token. PKCE methods: not stated. It does not advertise client self-registration.",
+      "pass": true
+    },
+    {
+      "id": "T5",
+      "name": "Authorize URL with a made-up client ID",
+      "result": "https://account.docusign.com/oauth/auth responded with HTTP 200. The response did not say whether the client ID was checked.",
+      "pass": true
+    },
+    {
+      "id": "T6",
+      "name": "Token URL with made-up credentials",
+      "result": "https://account.docusign.com/oauth/token is live and answered HTTP 400 with error \"invalid_grant\" to made-up credentials.",
+      "pass": true
+    },
+    {
+      "id": "T7",
+      "name": "Opened the app console without an account",
+      "result": "https://devconsole.docusign.com answered HTTP 200 without redirecting to sign-in. The agent did not go further.",
+      "pass": true
+    }
+  ],
+  "composio": {
+    "status": "own",
+    "toolkit": "DOCUSIGN"
+  },
+  "origin": "library",
+  "slug": "docusign",
+  "app": {
+    "name": "Docusign",
+    "domain": "docusign.com",
+    "about": "Electronic signature and agreement management platform with developer APIs."
+  },
+  "createdAt": "2026-12-22T20:58:27.811Z",
+  "model": "claude-sonnet-5-6",
+  "seconds": 120,
+  "sources": [
+    {
+      "id": "T1",
+      "kind": "test",
+      "title": "Discovery document on developers.docusign.com",
+      "url": "https://developers.docusign.com/.well-known/oauth-authorization-server",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "T2",
+      "kind": "test",
+      "title": "Discovery document on account.docusign.com",
+      "url": "https://account.docusign.com/.well-known/openid-configuration",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "T3",
+      "kind": "test",
+      "title": "Discovery document on mcp.docusign.com",
+      "url": "https://mcp.docusign.com/.well-known/oauth-authorization-server",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "T4",
+      "kind": "test",
+      "title": "Discovery document on account-d.docusign.com",
+      "url": "https://account-d.docusign.com/.well-known/openid-configuration",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S1",
+      "kind": "official",
+      "title": "How to get an access token with Confidential Authorization Code Grant",
+      "url": "https://developers.docusign.com/platform/auth/confidential-authcode-get-token",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S2",
+      "kind": "community",
+      "title": "Developer | Help Forums | Community",
+      "url": "https://community.docusign.com/developer-59/index39.html",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S3",
+      "kind": "official",
+      "title": "PHP SDK authentication | Docusign | Documentation",
+      "url": "https://developers.docusign.com/docs/esign-rest-api/sdks/php/auth",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S4",
+      "kind": "official",
+      "title": "Configure your app | Docusign | Documentation",
+      "url": "https://developers.docusign.com/platform/configure-app",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S5",
+      "kind": "official",
+      "title": "Quickstart | Docusign | Documentation",
+      "url": "https://developers.docusign.com/docs/esign-rest-api/quickstart",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S6",
+      "kind": "community",
+      "title": "We submitted the app and integration for go-live a week ago, but it is still showing as &#039;Pending Approval. | Community",
+      "url": "https://community.docusign.com/developer-tools-175/we-submitted-the-app-and-integration-for-go-live-a-week-ago-but-it-is-still-showing-as-pending-approval-21659",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S7",
+      "kind": "community",
+      "title": "golive review declined | Community",
+      "url": "https://community.docusign.com/developer-tools-175/golive-review-declined-24543",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S8",
+      "kind": "official",
+      "title": "C# SDK authentication | Docusign | Documentation",
+      "url": "https://developers.docusign.com/docs/esign-rest-api/sdks/csharp/auth",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S9",
+      "kind": "official",
+      "title": "Build a Docusign integration | Docusign | Documentation",
+      "url": "https://developers.docusign.com/platform/build-integration",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S10",
+      "kind": "official",
+      "title": "Docusign Go-Live | Docusign | Documentation",
+      "url": "https://developers.docusign.com/platform/go-live",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S11",
+      "kind": "community",
+      "title": "Go-Live Process takes very long and is declined eventually without further information | Community",
+      "url": "https://community.docusign.com/go-live-70/go-live-process-takes-very-long-and-is-declined-eventually-without-further-information-22283?postid=56399",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S12",
+      "kind": "official",
+      "title": "Application review process",
+      "url": "https://developers.docusign.com/partner/app-review-process",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S13",
+      "kind": "official",
+      "title": "How to create an IK and manage guest developers in the Developer Console",
+      "url": "https://developers.docusign.com/platform/create-ik-developer-console",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S14",
+      "kind": "official",
+      "title": "API resource limits",
+      "url": "https://developers.docusign.com/platform/resource-limits",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S15",
+      "kind": "official",
+      "title": "Authentication scopes",
+      "url": "https://developers.docusign.com/platform/auth/reference/scopes",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S16",
+      "kind": "official",
+      "title": "https://developers.docusign.com/extension-apps/developer-console-overview.md",
+      "url": "https://developers.docusign.com/extension-apps/developer-console-overview.md",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "T5",
+      "kind": "test",
+      "title": "Authorize URL with a made-up client ID",
+      "url": "https://account.docusign.com/oauth/auth",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "T6",
+      "kind": "test",
+      "title": "Token URL with made-up credentials",
+      "url": "https://account.docusign.com/oauth/token",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "T7",
+      "kind": "test",
+      "title": "Opened the app console without an account",
+      "url": "https://devconsole.docusign.com",
+      "fetchedAt": "2026-12-22"
+    }
+  ],
+  "review": {
+    "date": "2026-12-23",
+    "notes": [
+      "The 24 to 48 hour manual Go-Live review matches Docusign's page.",
+      "Not confirmed: how long joining the Partner Program takes. Docusign publishes no number."
+    ]
+  }
+}

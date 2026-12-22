@@ -1,0 +1,827 @@
+{
+  "headline": "Member sign-in and posting are self-serve and quick. Company Page access needs a vetted business review with no published timeline.",
+  "startHere": "Decide whether your agent must manage company Pages. If it must, create a separate new app today and request Community Management access.",
+  "needOwnApp": {
+    "text": "You need your own app if you run the OAuth flow yourself or want your own branding, scopes or limits, while sign-in and member posting need no special approval.",
+    "evidence": [
+      {
+        "source": "S15",
+        "quote": "The following permissions are available to all developers, and may be added via self-service through the LinkedIn"
+      },
+      {
+        "source": "S4",
+        "quote": "The API Key value generated when you registered your application."
+      }
+    ]
+  },
+  "difficulty": {
+    "testing": 2,
+    "launch": 4,
+    "reasons": [
+      "Member sign-in and posting are self-serve",
+      "Company Page access is vetted",
+      "Registered legal organization required for Pages",
+      "Developers report long, silent reviews"
+    ]
+  },
+  "handsOn": {
+    "minMinutes": 200,
+    "maxMinutes": 480
+  },
+  "wait": {
+    "kind": "review",
+    "minDays": null,
+    "maxDays": null,
+    "documented": {
+      "text": "LinkedIn shows review stages in the portal, but its status definitions page gives no number of days for Community Management approval.",
+      "evidence": [
+        {
+          "source": "S3",
+          "quote": "You can access the status of your review by selecting Review in progress in the developer portal."
+        }
+      ]
+    },
+    "reported": {
+      "text": "Developers report waits of over a month (May 2026) and two months with no reply, and these are not completed approval times.",
+      "evidence": [
+        {
+          "source": "S1",
+          "quote": "was asked to wait for 10-14 working days. However, a month has passed and there is still no news."
+        },
+        {
+          "source": "S10",
+          "quote": "Two months later it still shows \"Review in progress,\" with zero communication."
+        }
+      ]
+    }
+  },
+  "beforeApproval": {
+    "text": "You can add sign-in and member posting yourself with no special approval, but company Page APIs need at least Development tier approval.",
+    "evidence": [
+      {
+        "source": "S13",
+        "quote": "every developer must complete an access request form(s) which LinkedIn will review and vet the developer and app"
+      }
+    ]
+  },
+  "consoleUrl": "https://www.linkedin.com/developers/apps",
+  "prerequisites": [
+    {
+      "text": "Have a LinkedIn Page for your organization to associate with the app.",
+      "evidence": [
+        {
+          "source": "S7",
+          "quote": "Enter the name of the app and the URL of your organization's LinkedIn page to associate with the app."
+        }
+      ],
+      "blocker": false
+    },
+    {
+      "text": "For company Page access, you must be a registered legal organization with a commercial use case.",
+      "evidence": [
+        {
+          "source": "S13",
+          "quote": "our Community Management APIs are only available to registered legal organizations for commercial use cases only."
+        }
+      ],
+      "blocker": true
+    },
+    {
+      "text": "For company Page access, use a business email, because personal addresses fail vetting.",
+      "evidence": [
+        {
+          "source": "S13",
+          "quote": "Personal email addresses won't pass the vetting process."
+        }
+      ],
+      "blocker": true
+    },
+    {
+      "text": "Have your legal name, registered address, website and privacy policy ready.",
+      "evidence": [
+        {
+          "source": "S13",
+          "quote": "Be prepared to share your business email address and your organization’s legal name, registered address, website, and privacy policy."
+        }
+      ],
+      "blocker": true
+    },
+    {
+      "text": "Get a super admin of your Page to verify the app.",
+      "evidence": [
+        {
+          "source": "S13",
+          "quote": "Ensure a super admin of the LinkedIn Page associated with your organization has [verified]"
+        }
+      ],
+      "blocker": true
+    }
+  ],
+  "steps": [
+    {
+      "title": "Create your app",
+      "phase": "create",
+      "owner": "you",
+      "ownerWhy": "Needs your account and acceptance of legal terms",
+      "minutes": 10,
+      "detail": "In the developer portal, select My apps, then Create app. Enter the app name and your LinkedIn Page URL, upload a logo, accept the terms and create it. Keep LinkedIn and Microsoft names out of the app name and logo.",
+      "values": [
+        {
+          "label": "App name",
+          "value": "YOUR_APP_NAME"
+        },
+        {
+          "label": "LinkedIn Page URL",
+          "value": "YOUR_LINKEDIN_PAGE_URL"
+        }
+      ],
+      "agentPrompt": null,
+      "evidence": [
+        {
+          "source": "S7",
+          "quote": "In the LinkedIn developer portal, select My apps , and then select Create app ."
+        },
+        {
+          "source": "S13",
+          "quote": "Ensure that your application doesn't include any portion of the LinkedIn or Microsoft names or logos"
+        }
+      ]
+    },
+    {
+      "title": "Verify the app with your Page",
+      "phase": "configure",
+      "owner": "you",
+      "ownerWhy": "A Page super admin must approve",
+      "minutes": 5,
+      "detail": "Open the app's Settings tab, click Verify, then Generate URL. Send the URL to your Page super admin, who has 30 days to approve. Do this for each app that needs Page verification.",
+      "values": [],
+      "agentPrompt": null,
+      "evidence": [
+        {
+          "source": "S9",
+          "quote": "You must send an app verification request to your Page super admin who is responsible for approving or denying the request"
+        },
+        {
+          "source": "S9",
+          "quote": "Your Page super admin has 30 days to verify the app with the unique URL."
+        }
+      ]
+    },
+    {
+      "title": "Request Community Management on a separate new app (company Pages only)",
+      "phase": "approve",
+      "owner": "you",
+      "ownerWhy": "Business identity details and final submission",
+      "minutes": 30,
+      "detail": "Create a second app with no other products and verify it with your Page. Under My Apps, select the app, open Products, add Community Management API and complete the access form. Skip this only if you post as members alone.",
+      "values": [
+        {
+          "label": "Product",
+          "value": "Community Management API"
+        },
+        {
+          "label": "Business email",
+          "value": "YOUR_BUSINESS_EMAIL"
+        },
+        {
+          "label": "Privacy policy URL",
+          "value": "YOUR_PRIVACY_POLICY_URL"
+        }
+      ],
+      "agentPrompt": null,
+      "evidence": [
+        {
+          "source": "S16",
+          "quote": "Only request Community Management API Development [Tier access] with new developer applications that don't have access to other API products."
+        },
+        {
+          "source": "S19",
+          "quote": "add Community Management API product, and complete the access form under My Apps > select an app > Products."
+        }
+      ]
+    },
+    {
+      "title": "Add self-serve products and redirect URL",
+      "phase": "configure",
+      "owner": "together",
+      "ownerWhy": "You click in the portal, agent supplies values",
+      "minutes": 10,
+      "detail": "On your first app, open Products and add Sign In with LinkedIn using OpenID Connect and Share on LinkedIn. On the Auth tab, add your redirect URL, copy the Client ID and Client Secret into your secret store, and check which scopes are listed.",
+      "values": [
+        {
+          "label": "Redirect URL",
+          "value": "https://YOUR_DOMAIN/auth/linkedin/callback"
+        }
+      ],
+      "agentPrompt": "Give me the exact redirect URL our code uses for LinkedIn and set up environment variables for the client ID and client secret. Stop and ask me at any sign-in, payment, legal term or final submission. Never print or log secrets.",
+      "evidence": [
+        {
+          "source": "S15",
+          "quote": "Post, comment and like posts on behalf of an authenticated member."
+        },
+        {
+          "source": "S7",
+          "quote": "Select + Add redirect URL , paste the reply URL you copied , and then select Update ."
+        },
+        {
+          "source": "S4",
+          "quote": "Your app's Auth tab will show current scopes available."
+        }
+      ]
+    },
+    {
+      "title": "Build the OAuth flow and connect a test user",
+      "phase": "test",
+      "owner": "together",
+      "ownerWhy": "Agent writes code, you sign in and consent",
+      "minutes": 45,
+      "detail": "Send users to the authorization URL with a hard-to-guess state value, then exchange the code at the token URL. Request only scopes shown on your Auth tab. Connect your own account and make one test post.",
+      "values": [
+        {
+          "label": "Authorization URL",
+          "value": "https://www.linkedin.com/oauth/v2/authorization"
+        },
+        {
+          "label": "Token URL",
+          "value": "https://www.linkedin.com/oauth/v2/accessToken"
+        },
+        {
+          "label": "Scopes",
+          "value": "profile email w_member_social"
+        }
+      ],
+      "agentPrompt": "Implement LinkedIn 3-legged OAuth with a random, verified state value, using https://www.linkedin.com/oauth/v2/authorization and https://www.linkedin.com/oauth/v2/accessToken. Store tokens encrypted with their expiry. Use the scopes shown on the app's Auth tab. Stop and ask me at any sign-in, consent, payment, legal term or final submission, and before publishing a test post. Never print secrets or tokens.",
+      "evidence": [
+        {
+          "source": "S4",
+          "quote": "A unique string value of your choice that is hard to guess. Used to prevent CSRF ."
+        },
+        {
+          "source": "S4",
+          "quote": "POST https://www.linkedin.com/oauth/v2/accessToken Content-Type: application/x-www-form-urlencoded grant_type=authorization_code"
+        }
+      ]
+    },
+    {
+      "title": "Handle 60-day token expiry",
+      "phase": "maintain",
+      "owner": "agent",
+      "ownerWhy": "Code only, no sign-in needed",
+      "minutes": 20,
+      "detail": "Store each token's expiry and prompt users to reauthorize before it ends. Use refresh tokens only if LinkedIn has enabled them for your app, and fall back to the normal login flow when a token fails.",
+      "values": [],
+      "agentPrompt": "Add LinkedIn token expiry tracking from expires_in, a reauthorization prompt before expiry, and a fallback to the OAuth flow on invalid or revoked tokens. Use refresh tokens only if the token response includes one. Stop and ask me at any sign-in, payment, legal term or final submission. Never print secrets or tokens.",
+      "evidence": [
+        {
+          "source": "S4",
+          "quote": "Make sure your application refreshes access tokens before they expire"
+        },
+        {
+          "source": "S4",
+          "quote": "Programmatic refresh tokens are available for a limited set of partners."
+        }
+      ]
+    },
+    {
+      "title": "Integrate Page features and record the screencast",
+      "phase": "test",
+      "owner": "together",
+      "ownerWhy": "Agent builds, you record and sign in",
+      "minutes": 180,
+      "detail": "After Development tier approval, fully integrate the Community Management APIs. Record a high-resolution, narrated screencast of each use case, showing only your app's screens, including the full OAuth flow.",
+      "values": [],
+      "agentPrompt": "Build the LinkedIn company Page use cases listed in our access request, within Development tier limits. Then write a screencast script covering the full OAuth flow, each use case and every member personal data field displayed. Stop and ask me at any sign-in, payment, legal term or final submission. Never print secrets or tokens.",
+      "evidence": [
+        {
+          "source": "S13",
+          "quote": "you have fully integrated the Community Management APIs into your application."
+        },
+        {
+          "source": "S13",
+          "quote": "Please limit your screencast to just the screens associated with your application"
+        }
+      ]
+    },
+    {
+      "title": "Submit the Standard tier request",
+      "phase": "approve",
+      "owner": "you",
+      "ownerWhy": "Final submission to LinkedIn",
+      "minutes": 20,
+      "detail": "Under My Apps, open Products and complete the Standard tier access form. Attach the screen recording and provide test credentials for reviewers.",
+      "values": [
+        {
+          "label": "Reviewer test login",
+          "value": "YOUR_TEST_CREDENTIALS"
+        }
+      ],
+      "agentPrompt": null,
+      "evidence": [
+        {
+          "source": "S13",
+          "quote": "you'll find a Standard tier access request form in the Developer Portal under **My Apps**>**Products**."
+        }
+      ]
+    },
+    {
+      "title": "Wait for LinkedIn's review",
+      "phase": "approve",
+      "owner": "provider",
+      "ownerWhy": "LinkedIn decides",
+      "minutes": 0,
+      "detail": "Check the status in the Developer Portal and watch your business email. Contact Developer Support if it stalls, and keep screenshots of your submissions and tickets.",
+      "values": [],
+      "agentPrompt": null,
+      "evidence": [
+        {
+          "source": "S19",
+          "quote": "Check the Developer Portal for the status of your application"
+        },
+        {
+          "source": "S10",
+          "quote": "Save screenshots of every submission and ticket, because as we learned, a ticket can vanish"
+        }
+      ]
+    }
+  ],
+  "approvalChecklist": [
+    {
+      "text": "Pick a supported use case and check it is not on the restricted list.",
+      "evidence": [
+        {
+          "source": "S13",
+          "quote": "ensure your use case is supported and your application won't be rejected due to a [restricted use case]"
+        }
+      ]
+    },
+    {
+      "text": "Give a verifiable legal organization, matching website and domain, and a business email.",
+      "evidence": [
+        {
+          "source": "S13",
+          "quote": "Verified organization website and domain address"
+        },
+        {
+          "source": "S3",
+          "quote": "We were unable to verify that your organization is a legally registered, active entity."
+        }
+      ]
+    },
+    {
+      "text": "Verify the app with a LinkedIn Page that belongs to the same organization.",
+      "evidence": [
+        {
+          "source": "S3",
+          "quote": "The LinkedIn page you associated with your app belongs to a different organization."
+        }
+      ]
+    },
+    {
+      "text": "Publish a valid privacy policy.",
+      "evidence": [
+        {
+          "source": "S13",
+          "quote": "Valid privacy policy * Compliance with our terms, restrictions, security, privacy, and trust requirements"
+        }
+      ]
+    },
+    {
+      "text": "Prepare a company and product overview, use case description and reviewer test credentials.",
+      "evidence": [
+        {
+          "source": "S13",
+          "quote": "Prepare to provide a company and product overview, description of your use case, and test credentials for our reviewers"
+        }
+      ]
+    },
+    {
+      "text": "For Standard tier, show the OAuth flow, each use case and the member personal data you display.",
+      "evidence": [
+        {
+          "source": "S13",
+          "quote": "Demonstrate an application user approving access to their LinkedIn page data via the complete OAuth flow."
+        },
+        {
+          "source": "S13",
+          "quote": "Demonstrate what personal data fields from the commenter’s LinkedIn profile are displayed to users in your app."
+        }
+      ]
+    }
+  ],
+  "gotchas": [
+    {
+      "text": "Community Management Development tier must be requested on a new app that has no other API products.",
+      "evidence": [
+        {
+          "source": "S16",
+          "quote": "Only request Community Management API Development [Tier access] with new developer applications that don't have access to other API products."
+        }
+      ]
+    },
+    {
+      "text": "A rejected app cannot reapply, so you must create a new app.",
+      "evidence": [
+        {
+          "source": "S13",
+          "quote": "You won't be able to re-apply for Development tier access with your existing app."
+        }
+      ]
+    },
+    {
+      "text": "Development tier allows 500 calls per app and 100 per member in 24 hours.",
+      "evidence": [
+        {
+          "source": "S12",
+          "quote": "**500** API calls for an app for **24** hrs * **100** API calls per member of an App for **24** hrs"
+        }
+      ]
+    },
+    {
+      "text": "Access tokens last 60 days, and programmatic refresh tokens are limited to approved partners.",
+      "evidence": [
+        {
+          "source": "S4",
+          "quote": "Currently, all access tokens are issued with a 60-day lifespan."
+        },
+        {
+          "source": "S8",
+          "quote": "LinkedIn supports programmatic refresh tokens for all approved Marketing Developer Platform (MDP) partners."
+        }
+      ]
+    },
+    {
+      "text": "Requesting a different scope invalidates the user's earlier access tokens.",
+      "evidence": [
+        {
+          "source": "S4",
+          "quote": "If you request a different scope than the previously granted scope, all the previous access tokens are invalidated."
+        }
+      ]
+    },
+    {
+      "text": "The redirect URI must match one registered on the app.",
+      "evidence": [
+        {
+          "source": "S4",
+          "quote": "This value must match one of the Redirect URLs defined in your application configuration"
+        }
+      ]
+    },
+    {
+      "text": "App-only tokens do not work for Marketing APIs, so users must connect through the member flow.",
+      "evidence": [
+        {
+          "source": "S5",
+          "quote": "2-legged OAuth authentication is not available for Marketing APIs"
+        }
+      ]
+    }
+  ],
+  "blockers": [
+    {
+      "symptom": "Rejected: identity vetting could not verify a legally registered, active organization.",
+      "fix": "Give proof of legal registration and a real organization website. One developer reported that a GitHub Pages docs site was not accepted, then appealed with a business registration (outcome not reported).",
+      "evidence": [
+        {
+          "source": "S11",
+          "quote": "Identity vetting failed. We were unable to verify that your organization is a legally registered, active entity."
+        },
+        {
+          "source": "S11",
+          "quote": "The denial notice links to a vetting appeal form"
+        }
+      ]
+    },
+    {
+      "symptom": "The Community Management API request option is grayed out.",
+      "fix": "Create a new app with no other API products and request it there.",
+      "evidence": [
+        {
+          "source": "S16",
+          "quote": "Why is the Community Management API access request option grayed out"
+        },
+        {
+          "source": "S16",
+          "quote": "with new developer applications that don't have access to other API products."
+        }
+      ]
+    },
+    {
+      "symptom": "Error: Redirect_uri doesn't match.",
+      "fix": "Make the redirect URI in the request match the one added to the app.",
+      "evidence": [
+        {
+          "source": "S4",
+          "quote": "Redirect URI passed in the request does not match the redirect URI added to the developer application."
+        }
+      ]
+    },
+    {
+      "symptom": "The review stays at Review in progress for weeks.",
+      "fix": "Open a ticket with Developer Support and restate your use case simply. One developer in an older thread said this seemed to speed up approval.",
+      "evidence": [
+        {
+          "source": "S2",
+          "quote": "we seem to have been able to expedite our application by submitting a message to the LinkedIn Developer Helpdesk."
+        }
+      ]
+    },
+    {
+      "symptom": "Rejected: invalid screencast.",
+      "fix": "Re-record in high resolution, showing only your app and every requested use case, ideally with narration.",
+      "evidence": [
+        {
+          "source": "S3",
+          "quote": "The screen recording/screencast you provided does not meet our requirements."
+        },
+        {
+          "source": "S13",
+          "quote": "Ensure the screen recording is high resolution and downloadable."
+        }
+      ]
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "How long does Community Management review take?",
+      "howToFindOut": "Check the status in the Developer Portal and ask Developer Support."
+    },
+    {
+      "question": "Do sign-in scopes beyond profile and email, such as openid, need to be requested?",
+      "howToFindOut": "Read the scope list on your app's Auth tab and the Sign In with LinkedIn using OpenID Connect docs."
+    },
+    {
+      "question": "What rate limits or user caps apply to sign-in and member posting?",
+      "howToFindOut": "Check your app's Analytics page in the Developer Portal after a few test calls."
+    },
+    {
+      "question": "Are there format rules for redirect URLs, such as for localhost?",
+      "howToFindOut": "Try adding your development and production URLs on the Auth tab."
+    },
+    {
+      "question": "Can an app be created by API or command line?",
+      "howToFindOut": "Ask Developer Support. Plan to create it by hand in the portal."
+    }
+  ],
+  "labels": {
+    "needOwnApp": "documented",
+    "wait.documented": "documented",
+    "wait.reported": "reported",
+    "beforeApproval": "documented",
+    "prerequisites.0": "documented",
+    "prerequisites.1": "documented",
+    "prerequisites.2": "documented",
+    "prerequisites.3": "documented",
+    "prerequisites.4": "documented",
+    "steps.0": "documented",
+    "steps.1": "documented",
+    "steps.2": "documented",
+    "steps.3": "documented",
+    "steps.4": "documented",
+    "steps.5": "documented",
+    "steps.6": "documented",
+    "steps.7": "documented",
+    "steps.8": "documented",
+    "approvalChecklist.0": "documented",
+    "approvalChecklist.1": "documented",
+    "approvalChecklist.2": "documented",
+    "approvalChecklist.3": "documented",
+    "approvalChecklist.4": "documented",
+    "approvalChecklist.5": "documented",
+    "gotchas.0": "documented",
+    "gotchas.1": "documented",
+    "gotchas.2": "documented",
+    "gotchas.3": "documented",
+    "gotchas.4": "documented",
+    "gotchas.5": "documented",
+    "gotchas.6": "documented",
+    "blockers.0": "reported",
+    "blockers.1": "documented",
+    "blockers.2": "documented",
+    "blockers.3": "reported",
+    "blockers.4": "documented"
+  },
+  "checkLog": [
+    {
+      "kind": "corrected",
+      "before": "LinkedIn shows review stages in the portal but gives no number of days for Community Management approval.",
+      "after": "LinkedIn shows review stages in the portal, but its status definitions page gives no number of days for Community Management approval.",
+      "why": "Only that page lacks timing; other sources mention 10-14 days."
+    },
+    {
+      "kind": "corrected",
+      "before": "Developers report waits of over a month (May 2026) and two months with no reply (October 2026), and these are not completed approval times.",
+      "after": "Developers report waits of over a month (May 2026) and two months with no reply, and these are not completed approval times.",
+      "why": "October 2026 date does not appear in the evidence."
+    },
+    {
+      "kind": "corrected",
+      "before": "Verify the app with your Page. Open the app's Settings tab, click Verify, then Generate URL. Send the URL to your Page super admin, who has 30 days to approve. Do this for each app you create.",
+      "after": "Open the app's Settings tab, click Verify, then Generate URL. Send the URL to your Page super admin, who has 30 days to approve. Do this for each app that needs Page verification.",
+      "why": "Verification is required only for certain functionality and products."
+    },
+    {
+      "kind": "corrected",
+      "before": "Request Community Management on a separate new app (company Pages only). Create a second app with no other products and verify it with your Page. Under My Apps, select the app, open Products, add Community Management API and complete the access form. This starts the longest wait, so skip it only if you post as members alone.",
+      "after": "Create a second app with no other products and verify it with your Page. Under My Apps, select the app, open Products, add Community Management API and complete the access form. Skip this only if you post as members alone.",
+      "why": "No evidence that this is the longest wait."
+    },
+    {
+      "kind": "corrected",
+      "before": "Community Management must be requested on a new app that has no other API products.",
+      "after": "Community Management Development tier must be requested on a new app that has no other API products.",
+      "why": "The rule is stated only for Development tier."
+    },
+    {
+      "kind": "corrected",
+      "before": "Rejected: identity vetting could not verify a legally registered, active organization. Fix: Give proof of legal registration and a real organization website. One developer reported in 2026 that a GitHub Pages docs site was not accepted, then appealed with a business registration (outcome not reported).",
+      "after": "Give proof of legal registration and a real organization website. One developer reported that a GitHub Pages docs site was not accepted, then appealed with a business registration (outcome not reported).",
+      "why": "The 2026 date does not appear in the evidence."
+    }
+  ],
+  "tests": [
+    {
+      "id": "T1",
+      "name": "Token URL with made-up credentials",
+      "result": "https://www.linkedin.com/oauth/v2/accessToken is live and answered HTTP 401 with error \"invalid_request\" to made-up credentials.",
+      "pass": true
+    },
+    {
+      "id": "T2",
+      "name": "Opened the app console without an account",
+      "result": "https://www.linkedin.com/developers/apps answered HTTP 200 without redirecting to sign-in. The agent did not go further.",
+      "pass": true
+    }
+  ],
+  "composio": {
+    "status": "managed",
+    "toolkit": "LINKEDIN"
+  },
+  "origin": "library",
+  "slug": "linkedin",
+  "app": {
+    "name": "LinkedIn",
+    "domain": "linkedin.com",
+    "about": "Professional networking platform with APIs for sign-in, marketing, and talent."
+  },
+  "createdAt": "2026-12-22T20:58:31.345Z",
+  "model": "claude-sonnet-5-6",
+  "seconds": 123,
+  "sources": [
+    {
+      "id": "S1",
+      "kind": "community",
+      "title": "Problem of LinkedIn permission application not being approved promptly with linkedin API",
+      "url": "https://stackoverflow.com/questions/79944373/problem-of-linkedin-permission-application-not-being-approved-promptly-with-link",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S2",
+      "kind": "community",
+      "title": "linkedin app verification status shows Review in Progress",
+      "url": "https://stackoverflow.com/questions/57805498/linkedin-app-verification-status-shows-review-in-progress",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S3",
+      "kind": "official",
+      "title": "Developer application review status definitions | LinkedIn Help",
+      "url": "https://www.linkedin.com/help/linkedin/answer/a1449586",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S4",
+      "kind": "official",
+      "title": "LinkedIn 3-Legged OAuth Flow - LinkedIn | Microsoft Learn",
+      "url": "https://learn.microsoft.com/en-us/linkedin/shared/authentication/authorization-code-flow",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S5",
+      "kind": "official",
+      "title": "LinkedIn 2-Legged OAuth Flow - LinkedIn | Microsoft Learn",
+      "url": "https://learn.microsoft.com/en-us/linkedin/shared/authentication/client-credentials-flow?tabs=HTTPS1",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S6",
+      "kind": "official",
+      "title": "Developer Portal Tools - LinkedIn | Microsoft Learn",
+      "url": "https://learn.microsoft.com/en-us/linkedin/shared/authentication/developer-portal-tools",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S7",
+      "kind": "official",
+      "title": "Set up the LinkedIn provider | Microsoft Learn",
+      "url": "https://learn.microsoft.com/en-us/power-pages/security/authentication/oauth2-linkedin",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S8",
+      "kind": "official",
+      "title": "Refresh Tokens with OAuth 2.0 - LinkedIn | Microsoft Learn",
+      "url": "https://learn.microsoft.com/en-us/linkedin/shared/authentication/programmatic-refresh-tokens",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S9",
+      "kind": "official",
+      "title": "Send an app verification request for a LinkedIn Page | LinkedIn Help",
+      "url": "https://www.linkedin.com/help/linkedin/answer/a1665329",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S10",
+      "kind": "community",
+      "title": "Three Months of Building MarketingPilot: The Approval Wall Nobody Warns You About | HustlAI Lab",
+      "url": "https://www.hustlailab.com/insights/three-months-of-building-marketingpilot-the-approval-wall-nobody-warns-you-about",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S11",
+      "kind": "community",
+      "title": "LinkedIn API Approval Rejected: What They Actually Require - Richard Fu",
+      "url": "https://www.richardfu.net/linkedin-api-approval-rejected-organizational-website",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S12",
+      "kind": "official",
+      "title": "Increasing Access - LinkedIn",
+      "url": "https://learn.microsoft.com/en-us/linkedin/marketing/increasing-access",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S13",
+      "kind": "official",
+      "title": "Community Management App Review - LinkedIn",
+      "url": "https://learn.microsoft.com/en-us/linkedin/marketing/community-management-app-review",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S14",
+      "kind": "community",
+      "title": "Set up LinkedIn with Nango - Nango Docs",
+      "url": "https://nango.dev/docs/api-integrations/linkedin/how-to-register-your-own-linkedin-api-oauth-app",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S15",
+      "kind": "official",
+      "title": "Getting Access to LinkedIn APIs - LinkedIn",
+      "url": "https://learn.microsoft.com/en-us/linkedin/shared/authentication/getting-access",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S16",
+      "kind": "official",
+      "title": "Community Management - Overview - LinkedIn",
+      "url": "https://learn.microsoft.com/en-us/linkedin/marketing/community-management/community-management-overview?view=li-lms-2026-10",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S17",
+      "kind": "official",
+      "title": "Community Management App Review - LinkedIn",
+      "url": "https://learn.microsoft.com/en-us/linkedin/marketing/community-management-app-review?view=li-lms-2026-04",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S18",
+      "kind": "official",
+      "title": "Increasing Access - LinkedIn",
+      "url": "https://learn.microsoft.com/en-us/linkedin/marketing/increasing-access?view=li-lms-2026-10",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S19",
+      "kind": "official",
+      "title": "LinkedIn API | Community Management API",
+      "url": "https://developer.linkedin.com/product-catalog/marketing/community-management-api",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "T1",
+      "kind": "test",
+      "title": "Token URL with made-up credentials",
+      "url": "https://www.linkedin.com/oauth/v2/accessToken",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "T2",
+      "kind": "test",
+      "title": "Opened the app console without an account",
+      "url": "https://www.linkedin.com/developers/apps",
+      "fetchedAt": "2026-12-22"
+    }
+  ],
+  "review": {
+    "date": "2026-12-23",
+    "notes": [
+      "The 60-day access token life matches LinkedIn's documentation.",
+      "The Development tier limits of 500 requests per app and 100 per member match LinkedIn's documentation.",
+      "Not rechecked: the waits developers report. LinkedIn publishes no number for Community Management."
+    ]
+  }
+}

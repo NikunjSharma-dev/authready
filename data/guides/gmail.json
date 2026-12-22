@@ -1,0 +1,841 @@
+{
+  "headline": "Testing is easy, but public launch is hard: your Gmail scopes decide it, and reading mail means restricted review plus a security assessment.",
+  "startHere": "List the Gmail features your agent needs and pick the narrowest scope for each, because this decides your review path.",
+  "needOwnApp": {
+    "text": "You need your own OAuth app if you want your own name on the consent screen, your own scope set or separate rate limits; for only your own account use Personal mode, and for only your Google Workspace organization use an Internal app.",
+    "evidence": [
+      {
+        "source": "S14",
+        "quote": "limit authorization requests exclusively to the single Google Account that created the application."
+      },
+      {
+        "source": "S13",
+        "quote": "Internal : Use this designation if your app is for use only by users in your organization."
+      }
+    ]
+  },
+  "difficulty": {
+    "testing": 2,
+    "launch": 5,
+    "reasons": [
+      "Reading mail uses restricted scopes",
+      "Security assessment for restricted data",
+      "Homepage, privacy policy and demo video",
+      "Developers report stalled reviews"
+    ]
+  },
+  "handsOn": {
+    "minMinutes": 240,
+    "maxMinutes": 960
+  },
+  "wait": {
+    "kind": "review",
+    "minDays": 10,
+    "maxDays": 42,
+    "documented": {
+      "text": "Google says sensitive scope review (such as send only) can take up to 10 days, and lists 6 weeks for restricted scope review (such as reading mail).",
+      "evidence": [
+        {
+          "source": "S12",
+          "quote": "The sensitive scope verification process can take up to 10 days to complete."
+        },
+        {
+          "source": "S3",
+          "quote": "An additional Security assessment is required to demonstrate a minimum level of capability in handling data securely and deleting user data upon user request. | 6 weeks"
+        }
+      ]
+    },
+    "reported": {
+      "text": "Developers report longer waits: one send-only review submitted in early September 2026 was still open on November 17, 2026, and a 2019 applicant waited almost 3 months.",
+      "evidence": [
+        {
+          "source": "S10",
+          "quote": "The verification was submitted in early September 2026 for a single sensitive scope (gmail.send), and the documentation mentions about 10 business days."
+        },
+        {
+          "source": "S10",
+          "quote": "still no email from the Trust & Safety team, and no change in the Verification Center since October 21"
+        },
+        {
+          "source": "S1",
+          "quote": "I have created the OAuth authorization with Google almost 3 months ago."
+        }
+      ]
+    }
+  },
+  "beforeApproval": {
+    "text": "In Testing status you can add up to 100 test users, who see a warning and must reconsent every 7 days.",
+    "evidence": [
+      {
+        "source": "S14",
+        "quote": "Projects configured with a publishing status of Testing are limited to up to 100 test users listed in the OAuth consent screen."
+      },
+      {
+        "source": "S14",
+        "quote": "Authorizations by a test user will expire seven days from the time of consent."
+      }
+    ]
+  },
+  "consoleUrl": "https://console.developers.google.com/auth/clients",
+  "prerequisites": [
+    {
+      "text": "A Google account and a Google Cloud project, ideally with separate projects for testing and production.",
+      "evidence": [
+        {
+          "source": "S13",
+          "quote": "Once your app is ready for release (publication), create and configure a separate \"production\" Google Cloud project."
+        }
+      ],
+      "blocker": false
+    },
+    {
+      "text": "A domain you own and have verified, with a public homepage on it.",
+      "evidence": [
+        {
+          "source": "S15",
+          "quote": "The homepage must be hosted on a verified domain you own"
+        }
+      ],
+      "blocker": true
+    },
+    {
+      "text": "A privacy policy on the same domain that says how you access, use, store and share Google user data.",
+      "evidence": [
+        {
+          "source": "S15",
+          "quote": "The Privacy Policy should be hosted within the domain that hosts your homepage"
+        },
+        {
+          "source": "S12",
+          "quote": "The privacy policy must disclose the manner in which your application accesses, uses, stores, or shares Google user data."
+        }
+      ],
+      "blocker": true
+    },
+    {
+      "text": "For restricted scopes, your app must fit a permitted application type.",
+      "evidence": [],
+      "blocker": true
+    },
+    {
+      "text": "For restricted scopes, budget for a security assessment by an outside assessor.",
+      "evidence": [
+        {
+          "source": "S3",
+          "quote": "An additional Security assessment is required to demonstrate a minimum level of capability in handling data securely"
+        },
+        {
+          "source": "S3",
+          "quote": "please reach out to any of the empanelled security assessors for details on the scope and cost of your reassessment."
+        }
+      ],
+      "blocker": true
+    }
+  ],
+  "steps": [
+    {
+      "title": "Choose the narrowest scopes",
+      "phase": "create",
+      "owner": "agent",
+      "ownerWhy": "Code and docs review needs no sign-in.",
+      "minutes": 2,
+      "detail": "Map each feature to one scope. gmail.send is sensitive, while gmail.readonly and https://mail.google.com/ are restricted. Use https://mail.google.com/ only if you must permanently delete mail.",
+      "values": [
+        {
+          "label": "Send only (sensitive)",
+          "value": "https://www.googleapis.com/auth/gmail.send"
+        },
+        {
+          "label": "Read mail (restricted)",
+          "value": "https://www.googleapis.com/auth/gmail.readonly"
+        },
+        {
+          "label": "Read, draft and send (restricted)",
+          "value": "https://www.googleapis.com/auth/gmail.modify"
+        }
+      ],
+      "agentPrompt": "Review this codebase and feature list. List every Gmail API method used, map each to the narrowest Gmail OAuth scope, and mark each scope non-sensitive, sensitive or restricted using Google's Gmail scopes page. Write a short justification per scope. Do not sign in anywhere, and stop and ask me at any sign-in, payment, legal term or submission. Never print secrets.",
+      "evidence": [
+        {
+          "source": "S18",
+          "quote": "Niveaux d'accès restreints Code du champ d'application Description https://mail.google.com/ Lire, rédiger, envoyer et supprimer définitivement des e-mails dans Gmail"
+        },
+        {
+          "source": "S9",
+          "quote": "Initial OAuth verification submitted (included restricted scope gmail.readonly )"
+        },
+        {
+          "source": "S10",
+          "quote": "under data access verification for the sensitive scope gmail.send since early September 2026."
+        }
+      ]
+    },
+    {
+      "title": "Publish homepage and privacy policy",
+      "phase": "configure",
+      "owner": "together",
+      "ownerWhy": "Agent drafts pages; you approve legal text and verify domain.",
+      "minutes": 90,
+      "detail": "Publish a homepage that describes the app and links to the privacy policy, both on your own domain. Verify the domain. Do this early, because review depends on it.",
+      "values": [
+        {
+          "label": "Homepage",
+          "value": "https://YOUR_DOMAIN/"
+        },
+        {
+          "label": "Privacy policy",
+          "value": "https://YOUR_DOMAIN/privacy"
+        }
+      ],
+      "agentPrompt": "Draft a homepage and privacy policy for my app. The homepage must describe what the app does, not be only a login page, and link to the privacy policy. The policy must say how Google user data is accessed, used, stored, shared and deleted, and follow Google's Limited Use requirements. Stop and ask me to approve all legal text, and at any sign-in, DNS change, payment or publishing step. Never print secrets.",
+      "evidence": [
+        {
+          "source": "S15",
+          "quote": "The homepage must be hosted on a verified domain you own"
+        },
+        {
+          "source": "S15",
+          "quote": "You must add the link of your privacy policy to your homepage and this link should match the link you added on your OAuth consent screen configuration"
+        }
+      ]
+    },
+    {
+      "title": "Create the project and enable Gmail API",
+      "phase": "create",
+      "owner": "together",
+      "ownerWhy": "You sign in and accept terms; agent guides.",
+      "minutes": 10,
+      "detail": "Create or select a Google Cloud project. Find the Gmail API in the API library and click Enable, accepting the API terms yourself if prompted.",
+      "values": [],
+      "agentPrompt": "Guide me through creating a Google Cloud project and enabling the Gmail API. Prepare any commands you can. Stop and ask me at every sign-in, billing prompt and terms acceptance. Never print secrets.",
+      "evidence": [
+        {
+          "source": "S13",
+          "quote": "Select the API you want to enable, then click the Enable button."
+        }
+      ]
+    },
+    {
+      "title": "Set up consent screen, audience and scopes",
+      "phase": "configure",
+      "owner": "together",
+      "ownerWhy": "Console needs your sign-in; agent prepares field values.",
+      "minutes": 20,
+      "detail": "In Google Auth platform, fill in Branding (app name, support email, homepage, privacy policy, authorized domain). On Audience choose External and keep Testing, then add test users. Add your scopes on the Data Access page.",
+      "values": [
+        {
+          "label": "User type",
+          "value": "External"
+        },
+        {
+          "label": "Authorized domain",
+          "value": "YOUR_DOMAIN"
+        },
+        {
+          "label": "Test user",
+          "value": "YOUR_TEST_GMAIL_ADDRESS"
+        }
+      ],
+      "agentPrompt": "Prepare the exact values for the Google Auth platform Branding, Audience and Data Access pages from my project files. Choose an app name that does not include Google product names in a confusing way. Stop and ask me at every sign-in, legal term and save or submit step. Never print secrets.",
+      "evidence": [
+        {
+          "source": "S4",
+          "quote": "If you have already configured the Google Auth platform, you can configure the following OAuth Consent Screen settings in [Branding]"
+        },
+        {
+          "source": "S13",
+          "quote": "External : Apps configured with a user type of External are available to any user with a Google Account."
+        }
+      ]
+    },
+    {
+      "title": "Create a web OAuth client",
+      "phase": "create",
+      "owner": "together",
+      "ownerWhy": "You click Create and store the secret.",
+      "minutes": 10,
+      "detail": "Go to Google Auth platform > Clients > Create Client > Web application and add your redirect URI. If your agent acts for users, select 'Use this client for an AI-powered agent'; this cannot be changed later. Save the client secret to a secret manager at once.",
+      "values": [
+        {
+          "label": "Authorized redirect URI",
+          "value": "https://YOUR_DOMAIN/oauth/google/callback"
+        },
+        {
+          "label": "Local redirect URI (test project)",
+          "value": "http://localhost:YOUR_PORT/oauth/google/callback"
+        }
+      ],
+      "agentPrompt": "Prepare the redirect URI and environment variable names for a Google web OAuth client. Tell me what to click, including the AI-powered agent checkbox if the app acts for users. Stop while I sign in, create the client and store the secret myself. Never print or log the secret.",
+      "evidence": [
+        {
+          "source": "S7",
+          "quote": "If your app is an AI agent that takes actions on behalf of users, select Use this client for an AI-powered agent"
+        },
+        {
+          "source": "S7",
+          "quote": "You can't change this setting after you create the client."
+        },
+        {
+          "source": "S6",
+          "quote": "Your application's client secret will only be shown after you create the client."
+        }
+      ]
+    },
+    {
+      "title": "Build and test the OAuth flow",
+      "phase": "test",
+      "owner": "together",
+      "ownerWhy": "Agent writes code; you consent with a test account.",
+      "minutes": 45,
+      "detail": "Use the authorization code flow with access_type=offline, and store each user's refresh token securely. Check which scopes were actually granted and handle refresh failures by asking the user to reconnect.",
+      "values": [
+        {
+          "label": "Authorize URL",
+          "value": "https://accounts.google.com/o/oauth2/v2/auth"
+        },
+        {
+          "label": "Token URL",
+          "value": "https://oauth2.googleapis.com/token"
+        },
+        {
+          "label": "Parameters",
+          "value": "response_type=code&access_type=offline&prompt=consent"
+        }
+      ],
+      "agentPrompt": "Implement Google's web server OAuth flow for Gmail with state, access_type=offline, encrypted refresh token storage, granted scope checks and reconnect handling for invalid tokens. Read credentials from environment or a secret manager and never print secrets or tokens. Stop and ask me to sign in and consent with a test account, and at any legal term or payment.",
+      "evidence": [
+        {
+          "source": "S5",
+          "quote": "Set the value to offline if your application needs to refresh access tokens when the user is not present at the browser."
+        },
+        {
+          "source": "S19",
+          "quote": "Compare the scopes included in the access token response to the scopes required to access features and functionality of your application"
+        }
+      ]
+    },
+    {
+      "title": "Publish, verify branding and submit",
+      "phase": "approve",
+      "owner": "you",
+      "ownerWhy": "Final submission and attestations are yours.",
+      "minutes": 90,
+      "detail": "In the production project, click Publish App, then Verify Branding and Publish branding. Record an unlisted YouTube video in English showing consent, the client ID in the address bar and each scope in use. Add scope justifications and submit for verification.",
+      "values": [],
+      "agentPrompt": null,
+      "evidence": [
+        {
+          "source": "S13",
+          "quote": "Once your app is ready for verification, publish your app from “testing” to “production” by clicking on the “ Publish App ” button."
+        },
+        {
+          "source": "S15",
+          "quote": "Note: You must have a published branding status before you can request verification for data access (scopes)."
+        },
+        {
+          "source": "S12",
+          "quote": "Prepare a video that fully demonstrates how a user initiates and grants access to the requested scopes"
+        }
+      ]
+    },
+    {
+      "title": "Answer reviewers and complete assessment",
+      "phase": "approve",
+      "owner": "provider",
+      "ownerWhy": "Google reviews and starts the assessment stage.",
+      "minutes": 0,
+      "detail": "Watch the inboxes of all project owners and editors and check the Verification Center. For restricted scopes, Google contacts you when it is time to start the security assessment.",
+      "values": [],
+      "agentPrompt": null,
+      "evidence": [
+        {
+          "source": "S13",
+          "quote": "All communications with the OAuth review team will occur over email to the project owners and project editors"
+        },
+        {
+          "source": "S13",
+          "quote": "If your app is requesting access to restricted scopes, the OAuth review team will reach out to you when it's time to start the security assessment."
+        }
+      ]
+    },
+    {
+      "title": "Keep verification and assessment current",
+      "phase": "maintain",
+      "owner": "you",
+      "ownerWhy": "Reverification and assessor contracts need the account owner.",
+      "minutes": 0,
+      "detail": "Expect reverification and reassessment for restricted scopes, and keep last year's report if you change assessor. Submit any new scope before your code requests it.",
+      "values": [],
+      "agentPrompt": null,
+      "evidence": [
+        {
+          "source": "S3",
+          "quote": "Before your reassessment, your app will need to be reverified for compliance with the Google APIs Terms of Service"
+        },
+        {
+          "source": "S3",
+          "quote": "The scopes needs to be approved prior to making calls to them."
+        }
+      ]
+    }
+  ],
+  "approvalChecklist": [
+    {
+      "text": "Provide a demo video showing the consent flow and how each sensitive or restricted scope is used.",
+      "evidence": [
+        {
+          "source": "S12",
+          "quote": "Prepare a video that fully demonstrates how a user initiates and grants access to the requested scopes"
+        }
+      ]
+    },
+    {
+      "text": "Show your app's client ID in the browser address bar on the consent screen in the video.",
+      "evidence": [
+        {
+          "source": "S12",
+          "quote": "Show that the browser address bar of the OAuth consent screen correctly includes your app's OAuth client ID."
+        }
+      ]
+    },
+    {
+      "text": "Justify each scope and explain why a narrower one is not enough.",
+      "evidence": [
+        {
+          "source": "S12",
+          "quote": "Prepare a detailed justification for each requested sensitive scope, as well as an explanation for why a narrower scope isn't sufficient."
+        }
+      ]
+    },
+    {
+      "text": "Link the same privacy policy from your homepage and consent screen.",
+      "evidence": [
+        {
+          "source": "S15",
+          "quote": "The Privacy Policy linked on your homepage and the one linked on the app’s OAuth consent screen should be same"
+        }
+      ]
+    },
+    {
+      "text": "Remove OAuth clients that are not production ready from the project before you submit.",
+      "evidence": [
+        {
+          "source": "S3",
+          "quote": "We suggest you delete or remove OAuth Clients that are not ready for production before submitting a verification request."
+        }
+      ]
+    }
+  ],
+  "gotchas": [
+    {
+      "text": "In Testing status, refresh tokens for Gmail scopes expire after 7 days.",
+      "evidence": [
+        {
+          "source": "S19",
+          "quote": "external user type and a publishing status of \"Testing\" is issued a refresh token expiring in 7 days"
+        }
+      ]
+    },
+    {
+      "text": "The 100-user cap for unapproved sensitive or restricted scopes lasts for the life of the project and cannot be reset.",
+      "evidence": [
+        {
+          "source": "S14",
+          "quote": "The user cap applies over the entire lifetime of the project, and it cannot be reset or changed."
+        }
+      ]
+    },
+    {
+      "text": "A user's password change can break a refresh token that has Gmail scopes.",
+      "evidence": [
+        {
+          "source": "S19",
+          "quote": "The user changed passwords and the refresh token contains Gmail scopes."
+        }
+      ]
+    },
+    {
+      "text": "Refresh tokens also stop working after six months unused.",
+      "evidence": [
+        {
+          "source": "S19",
+          "quote": "The refresh token has not been used for six months."
+        }
+      ]
+    },
+    {
+      "text": "Each Google account has a limit of 100 refresh tokens per client, and the oldest is dropped silently.",
+      "evidence": [
+        {
+          "source": "S19",
+          "quote": "There is currently a limit of 100 refresh tokens per Google Account per OAuth 2.0 client ID."
+        }
+      ]
+    },
+    {
+      "text": "Redirect URIs must use HTTPS, except on localhost.",
+      "evidence": [
+        {
+          "source": "S6",
+          "quote": "Redirect URIs must use the HTTPS scheme, not plain HTTP. Localhost URIs (including localhost IP address URIs) are exempt from this rule."
+        }
+      ]
+    },
+    {
+      "text": "Client setting changes can take from 5 minutes to a few hours to apply.",
+      "evidence": [
+        {
+          "source": "S6",
+          "quote": "It may take 5 minutes to a few hours for changes made to these settings to take effect"
+        }
+      ]
+    }
+  ],
+  "blockers": [
+    {
+      "symptom": "redirect_uri_mismatch error",
+      "fix": "Make the redirect_uri in your request exactly match one registered on the client.",
+      "evidence": [
+        {
+          "source": "S5",
+          "quote": "The value must exactly match one of the authorized redirect URIs for the OAuth 2.0 client"
+        }
+      ]
+    },
+    {
+      "symptom": "Verified app still shows the unverified app screen",
+      "fix": "Remove unapproved scopes from your code, or add them in the console and submit them.",
+      "evidence": [
+        {
+          "source": "S3",
+          "quote": "This is caused by approved apps making requests to sensitive or restricted scopes that the app has not been approved for during the verification process."
+        }
+      ]
+    },
+    {
+      "symptom": "Review sits with no email from Google",
+      "fix": "Check all owner and editor inboxes and confirm the review is not paused waiting on you.",
+      "evidence": [
+        {
+          "source": "S10",
+          "quote": "the docs say reviewer email goes to the project owners and project editors (the IAM roles), not only the developer contact."
+        }
+      ]
+    },
+    {
+      "symptom": "org_internal error when a user connects",
+      "fix": "The app is set to Internal; use an External app for users outside your organization.",
+      "evidence": [
+        {
+          "source": "S14",
+          "quote": "An org_internal authorization error is displayed when authorization is requested from users outside the Google Cloud project's parent."
+        }
+      ]
+    },
+    {
+      "symptom": "Workspace users cannot authorize the app",
+      "fix": "Ask their Workspace admin to allow or trust your app.",
+      "evidence": [
+        {
+          "source": "S14",
+          "quote": "A Google Workspace may control which third-party apps access its data or an account enrolled in Advanced Protection may block most non-Google apps ."
+        }
+      ]
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "What will the security assessment cost, how long will it take and which tier applies?",
+      "howToFindOut": "Ask an empanelled assessor for a quote early. One developer reported being asked for CASA Tier 2."
+    },
+    {
+      "question": "Does Google's 6-week estimate for restricted scopes include the security assessment?",
+      "howToFindOut": "Ask the review team on your verification email thread, and do not plan a launch date on 6 weeks alone."
+    },
+    {
+      "question": "Do you need a billing account or paid plan?",
+      "howToFindOut": "Watch for a billing prompt when you enable the Gmail API, and check current Gmail API pricing and quota pages."
+    },
+    {
+      "question": "Can the Gmail OAuth client be created by API or command line?",
+      "howToFindOut": "Check Google Cloud's current documentation; otherwise create it in the console."
+    },
+    {
+      "question": "How long do access tokens last?",
+      "howToFindOut": "Read the expires_in field in your token response and refresh based on it."
+    }
+  ],
+  "labels": {
+    "needOwnApp": "documented",
+    "wait.documented": "documented",
+    "wait.reported": "reported",
+    "beforeApproval": "documented",
+    "prerequisites.0": "documented",
+    "prerequisites.1": "documented",
+    "prerequisites.2": "documented",
+    "prerequisites.3": "unverified",
+    "prerequisites.4": "documented",
+    "steps.0": "documented",
+    "steps.1": "documented",
+    "steps.2": "documented",
+    "steps.3": "documented",
+    "steps.4": "documented",
+    "steps.5": "documented",
+    "steps.6": "documented",
+    "steps.7": "documented",
+    "steps.8": "documented",
+    "approvalChecklist.0": "documented",
+    "approvalChecklist.1": "documented",
+    "approvalChecklist.2": "documented",
+    "approvalChecklist.3": "documented",
+    "approvalChecklist.4": "documented",
+    "gotchas.0": "documented",
+    "gotchas.1": "documented",
+    "gotchas.2": "documented",
+    "gotchas.3": "documented",
+    "gotchas.4": "documented",
+    "gotchas.5": "documented",
+    "gotchas.6": "documented",
+    "blockers.0": "documented",
+    "blockers.1": "documented",
+    "blockers.2": "reported",
+    "blockers.3": "documented",
+    "blockers.4": "documented"
+  },
+  "checkLog": [
+    {
+      "kind": "unverified",
+      "before": "For restricted scopes, your app must fit a permitted application type.",
+      "why": "The quoted words were not found on the cited page."
+    },
+    {
+      "kind": "corrected",
+      "before": "Choose the narrowest scopes. Map each feature to one scope. gmail.send is sensitive, while gmail.readonly, gmail.modify, gmail.compose and https://mail.google.com/ are restricted. Use https://mail.google.com/ only if you must permanently delete mail or your IMAP use requires it.",
+      "after": "Choose the narrowest scopes. Map each feature to one scope. gmail.send is sensitive, while gmail.readonly and https://mail.google.com/ are restricted. Use https://mail.google.com/ only if you must permanently delete mail.",
+      "why": "Modify, compose classifications and IMAP condition not in evidence."
+    },
+    {
+      "kind": "corrected",
+      "before": "Publish homepage and privacy policy. Publish a homepage that describes the app and links to the privacy policy, both on your own domain. Verify the domain in Google Search Console with an account that owns the Cloud project. Do this early, because review depends on it.",
+      "after": "Publish a homepage that describes the app and links to the privacy policy, both on your own domain. Verify the domain. Do this early, because review depends on it.",
+      "why": "Search Console and owner-account requirement not in evidence."
+    },
+    {
+      "kind": "corrected",
+      "before": "Review sits with no email from Google Fix: Check all owner and editor inboxes, confirm the review is not paused waiting on you, and reply on any existing review email thread.",
+      "after": "Check all owner and editor inboxes and confirm the review is not paused waiting on you.",
+      "why": "Replying on an existing thread isn't in this evidence."
+    }
+  ],
+  "tests": [
+    {
+      "id": "T1",
+      "name": "Discovery document on accounts.google.com",
+      "result": "accounts.google.com publishes OAuth metadata. Authorize URL https://accounts.google.com/o/oauth2/v2/auth. Token URL https://oauth2.googleapis.com/token. PKCE methods: plain, S256. It does not advertise client self-registration.",
+      "pass": true
+    },
+    {
+      "id": "T2",
+      "name": "Authorize URL with a made-up client ID",
+      "result": "https://accounts.google.com/o/oauth2/v2/auth is live and rejected a made-up client ID before asking for sign-in.",
+      "pass": true
+    },
+    {
+      "id": "T3",
+      "name": "Token URL with made-up credentials",
+      "result": "https://oauth2.googleapis.com/token is live and answered HTTP 401 with error \"invalid_client\" to made-up credentials.",
+      "pass": true
+    },
+    {
+      "id": "T4",
+      "name": "Opened the app console without an account",
+      "result": "https://console.developers.google.com/auth/clients stopped the agent at a sign-in page on accounts.google.com. A person has to take over here.",
+      "pass": true
+    }
+  ],
+  "composio": {
+    "status": "managed",
+    "toolkit": "GMAIL"
+  },
+  "origin": "library",
+  "slug": "gmail",
+  "app": {
+    "name": "Gmail",
+    "domain": "gmail.com",
+    "about": "Google's email service, with an API for mail and settings."
+  },
+  "createdAt": "2026-12-22T20:58:31.441Z",
+  "model": "claude-sonnet-5-6",
+  "seconds": 124,
+  "sources": [
+    {
+      "id": "T1",
+      "kind": "test",
+      "title": "Discovery document on accounts.google.com",
+      "url": "https://accounts.google.com/.well-known/oauth-authorization-server",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S1",
+      "kind": "community",
+      "title": "Gmail API Oauth Approval been waiting almost 3 months",
+      "url": "https://stackoverflow.com/questions/55784613/gmail-api-oauth-approval-been-waiting-almost-3-months",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S2",
+      "kind": "official",
+      "title": "Setup",
+      "url": "https://developers.google.com/identity/oauth2/web/guides/get-google-api-clientid",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S3",
+      "kind": "official",
+      "title": "Frequently Asked Questions - Google Cloud Platform Console Help",
+      "url": "https://support.google.com/cloud/answer/13463817?hl=en",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S4",
+      "kind": "official",
+      "title": "JavaScript quickstart",
+      "url": "https://developers.google.com/workspace/gmail/api/quickstart/js",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S5",
+      "kind": "official",
+      "title": "Using OAuth 2.0 for Web Server Applications",
+      "url": "https://developers.google.com/identity/protocols/oauth2/web-server",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S6",
+      "kind": "official",
+      "title": "Manage OAuth Clients - Google Cloud Platform Console Help",
+      "url": "https://support.google.com/cloud/answer/15549257?hl=en",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S7",
+      "kind": "official",
+      "title": "Create access credentials &nbsp;|&nbsp; Google Workspace &nbsp;|&nbsp; Google for Developers",
+      "url": "https://developers.google.com/workspace/guides/create-credentials",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S8",
+      "kind": "official",
+      "title": "Implement server-side authorization &nbsp;|&nbsp; Gmail &nbsp;|&nbsp; Google for Developers",
+      "url": "https://developers.google.com/workspace/gmail/api/auth/web-server",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S9",
+      "kind": "community",
+      "title": "OAuth Verification Stuck — No Response from Trust &amp; Safety Team for 10+ Days - Cloud Foundations &amp; Onboarding - Google Developer for",
+      "url": "https://discuss.google.dev/t/oauth-verification-stuck-no-response-from-trust-safety-team-for-10-days/334355/1",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S10",
+      "kind": "community",
+      "title": "OAuth verification (gmail.send) under review since early September 2026, no Trust &amp; Safety email received, and a question about adding a",
+      "url": "https://discuss.google.dev/t/oauth-verification-gmail-send-under-review-since-early-september-2026-no-trust-safety-email-received-and-a-question-about-adding-a-scope/409025",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S11",
+      "kind": "community",
+      "title": "Problem with verification of Gmail Send only scope - Q&amp;A - Google Developer forums",
+      "url": "https://discuss.google.dev/t/problem-with-verification-of-gmail-send-only-scope/377707",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S12",
+      "kind": "official",
+      "title": "Sensitive scope verification &nbsp;|&nbsp; App verification to use Google Authorization APIs &nbsp;|&nbsp; Google for Developers",
+      "url": "https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S13",
+      "kind": "official",
+      "title": "Submitting your app for verification - Google Cloud Platform Console Help",
+      "url": "https://support.google.com/cloud/answer/13461325?hl=en",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S14",
+      "kind": "official",
+      "title": "Manage App Audience - Google Cloud Platform Console Help",
+      "url": "https://support.google.com/cloud/answer/15549945?hl=en",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S15",
+      "kind": "official",
+      "title": "Manage OAuth App Branding - Google Cloud Platform Console Help",
+      "url": "https://support.google.com/cloud/answer/10311615/setting-up-your-oauth-consent-screen",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S16",
+      "kind": "official",
+      "title": "OAuth アプリの状態の概要 &nbsp;|&nbsp; App verification to use Google Authorization APIs &nbsp;|&nbsp; Google for Developers",
+      "url": "https://developers.google.com/identity/protocols/oauth2/production-readiness/overview",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S17",
+      "kind": "official",
+      "title": "การยืนยันขอบเขตที่จำกัด &nbsp;|&nbsp; App verification to use Google Authorization APIs &nbsp;|&nbsp; Google for Developers",
+      "url": "https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S18",
+      "kind": "official",
+      "title": "Choisir les champs d&apos;application de l&apos;API Gmail &nbsp;|&nbsp; Google for Developers",
+      "url": "https://developers.google.com/workspace/gmail/api/auth/scopes",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S19",
+      "kind": "official",
+      "title": "Using OAuth 2.0 to Access Google APIs &nbsp;|&nbsp; Authorization &nbsp;|&nbsp; Google for Developers",
+      "url": "https://developers.google.com/identity/protocols/oauth2",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "T2",
+      "kind": "test",
+      "title": "Authorize URL with a made-up client ID",
+      "url": "https://accounts.google.com/o/oauth2/v2/auth",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "T3",
+      "kind": "test",
+      "title": "Token URL with made-up credentials",
+      "url": "https://oauth2.googleapis.com/token",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "T4",
+      "kind": "test",
+      "title": "Opened the app console without an account",
+      "url": "https://console.developers.google.com/auth/clients",
+      "fetchedAt": "2026-12-22"
+    }
+  ],
+  "review": {
+    "date": "2026-12-23",
+    "notes": [
+      "The 7-day refresh token expiry in Testing and the limit of 100 refresh tokens per account match Google's OAuth page.",
+      "gmail.send is listed as sensitive and gmail.readonly as restricted on Google's scope page.",
+      "Not rechecked: security assessment prices. Ask an assessor for a quote."
+    ]
+  }
+}

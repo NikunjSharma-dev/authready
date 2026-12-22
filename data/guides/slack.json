@@ -1,0 +1,799 @@
+{
+  "headline": "Testing is easy and unlisted apps can reach other workspaces, but normal message-history limits need Marketplace approval, which can take up to about 12 weeks.",
+  "startHere": "Create a Slack app at https://api.slack.com/apps?new_app=1 in a workspace you control, and list the exact scopes your agent needs.",
+  "needOwnApp": {
+    "text": "You need your own app for your own OAuth flow, and it must be distributed before other workspaces can install it. A tool used only in your own workspace can stay an internal app, which avoids the unlisted-app history limits and Marketplace review.",
+    "evidence": [
+      {
+        "source": "S1",
+        "quote": "Occurs when attempting to install/authorize an undistributed Slack API app on a team where the app was not created."
+      },
+      {
+        "source": "S16",
+        "quote": "and Marketplace-approved apps aren't affected. Each method's page explains which installs the limits apply to."
+      }
+    ]
+  },
+  "difficulty": {
+    "testing": 2,
+    "launch": 4,
+    "reasons": [
+      "Distribution comes before other workspaces can install",
+      "Unlisted apps have tight message-history limits",
+      "Marketplace needs existing installs and a long review",
+      "Broad message scopes are hard to get approved"
+    ]
+  },
+  "handsOn": {
+    "minMinutes": 120,
+    "maxMinutes": 600
+  },
+  "wait": {
+    "kind": "review",
+    "minDays": null,
+    "maxDays": 84,
+    "documented": {
+      "text": "Marketplace review is a separate, optional step: preliminary feedback takes up to 10 business days, and functional review takes up to 10 weeks for new apps.",
+      "evidence": [
+        {
+          "source": "S5",
+          "quote": "Currently, the preliminary part of the review takes up to 10 business days to receive feedback, while the functional review takes up to 10 weeks for new submissions"
+        }
+      ]
+    },
+    "reported": {
+      "text": "One developer reported in August 2026 that listing took 4 months and 4 rounds of rejections.",
+      "evidence": [
+        {
+          "source": "S7",
+          "quote": "We went through 4 rounds of rejections over 4 months building Qevo"
+        }
+      ]
+    }
+  },
+  "beforeApproval": {
+    "text": "You can test in your own workspace and distribute without Marketplace approval, but unlisted apps get Tier 1 limits and at most 15 messages per request on conversations.history and conversations.replies.",
+    "evidence": [
+      {
+        "source": "S16",
+        "quote": "get Tier 1 limits and at most 15 messages per request from"
+      },
+      {
+        "source": "S13",
+        "quote": "no matter what workspace you select, you'll still be able to"
+      }
+    ]
+  },
+  "consoleUrl": "https://api.slack.com/apps",
+  "prerequisites": [
+    {
+      "text": "Have a Slack workspace where you can create and install the app.",
+      "evidence": [
+        {
+          "source": "S13",
+          "quote": "Enter your **App Name** and select the workspace where you'll play around and build your app."
+        }
+      ],
+      "blocker": false
+    },
+    {
+      "text": "Host an HTTPS redirect URL on your server.",
+      "evidence": [
+        {
+          "source": "S1",
+          "quote": "A Redirect URL must also use HTTPS."
+        }
+      ],
+      "blocker": false
+    },
+    {
+      "text": "Provide a database or secure store for one set of tokens per installation.",
+      "evidence": [
+        {
+          "source": "S9",
+          "quote": "will need to implement OAuth and store information about each of those installations (such as access tokens)."
+        }
+      ],
+      "blocker": false
+    },
+    {
+      "text": "For a Marketplace listing, have the app installed on at least 10 active workspaces first. Start recruiting them early.",
+      "evidence": [
+        {
+          "source": "S5",
+          "quote": "Your app has been installed on 10 or more active workspaces"
+        }
+      ],
+      "blocker": true
+    },
+    {
+      "text": "For a Marketplace listing, publish a privacy policy and terms, and have someone able to accept the Marketplace Agreement.",
+      "evidence": [
+        {
+          "source": "S4",
+          "quote": "Added links to appsmith privacy policy, terms and conditions etc."
+        },
+        {
+          "source": "S10",
+          "quote": "takes effect when you submit your app for review, and no separate agreement is required."
+        }
+      ],
+      "blocker": false
+    }
+  ],
+  "steps": [
+    {
+      "title": "Create the app",
+      "phase": "create",
+      "owner": "together",
+      "ownerWhy": "You sign in; the agent drafts the manifest.",
+      "minutes": 10,
+      "detail": "Open the new app page, choose to create from a manifest, paste the configuration, pick a development workspace and click Create. Then copy the Client ID and Client Secret from Basic Information into your secret store.",
+      "values": [
+        {
+          "label": "New app URL",
+          "value": "https://api.slack.com/apps?new_app=1"
+        }
+      ],
+      "agentPrompt": "Draft a Slack app manifest for my agent with the fewest scopes it needs. Include the redirect URL https://YOUR_DOMAIN/slack/oauth_redirect and explain each scope. Stop and ask me at any sign-in, payment, legal term or final submission. Never print the client secret or any token.",
+      "evidence": [
+        {
+          "source": "S14",
+          "quote": "Choose to create an app by pasting a manifest."
+        },
+        {
+          "source": "S9",
+          "quote": "copy the **Client ID** and **Client Secret** given to you by Slack under the **Basic Information**"
+        }
+      ]
+    },
+    {
+      "title": "Set the redirect URL and scopes",
+      "phase": "configure",
+      "owner": "together",
+      "ownerWhy": "The agent picks values; you save them in settings.",
+      "minutes": 10,
+      "detail": "Under OAuth & Permissions, add your HTTPS Redirect URL. Use bot scopes by default, and add user scopes only where the agent must act as the user.",
+      "values": [
+        {
+          "label": "Redirect URL",
+          "value": "https://YOUR_DOMAIN/slack/oauth_redirect"
+        },
+        {
+          "label": "Bot scopes parameter",
+          "value": "scope=YOUR_BOT_SCOPES"
+        },
+        {
+          "label": "User scopes parameter",
+          "value": "user_scope=YOUR_USER_SCOPES"
+        }
+      ],
+      "agentPrompt": "List every Slack API method my agent calls and the minimum bot and user scopes for each. Prefer bot scopes. Update the manifest, then stop and ask me to sign in and save it. Never print secrets.",
+      "evidence": [
+        {
+          "source": "S1",
+          "quote": "Alternatively, you can configure a Redirect URL in the **App Management** page under **OAuth & Permissions**."
+        },
+        {
+          "source": "S5",
+          "quote": "use the bot token unless you need to act on behalf of a specific user."
+        }
+      ]
+    },
+    {
+      "title": "Build the install flow and token storage",
+      "phase": "configure",
+      "owner": "agent",
+      "ownerWhy": "This is code only and needs no sign-in.",
+      "minutes": 45,
+      "detail": "Send users to the v2 authorize URL with a state value, then exchange the code at oauth.v2.access. Store the tokens and granted scopes per installation, and handle Retry-After.",
+      "values": [
+        {
+          "label": "Authorize URL",
+          "value": "https://slack.com/oauth/v2/authorize"
+        },
+        {
+          "label": "Token URL",
+          "value": "https://slack.com/api/oauth.v2.access"
+        }
+      ],
+      "agentPrompt": "Implement Slack OAuth v2 with the official Slack SDK: install route, state verification, callback, code exchange with oauth.v2.access, and database storage of tokens and granted scopes per installation. Handle missing_scope and Retry-After. Read credentials from environment variables. Never print secrets or tokens. Stop and ask me at any sign-in, payment, legal term or final submission.",
+      "evidence": [
+        {
+          "source": "S9",
+          "quote": "The package handles URL generation, state verification, and authorization code exchange for access tokens."
+        },
+        {
+          "source": "S16",
+          "quote": "By evaluating the `Retry-After` header you can wait for the indicated number of seconds before retrying"
+        }
+      ]
+    },
+    {
+      "title": "Test an install in your workspace",
+      "phase": "test",
+      "owner": "together",
+      "ownerWhy": "You approve the consent screen; the agent checks results.",
+      "minutes": 15,
+      "detail": "Run the install link in your development workspace and approve the scopes. Confirm the token is stored and each feature works.",
+      "values": [],
+      "agentPrompt": "Start the app and give me the install link. Stop while I sign in and approve. Then check the stored granted scopes and call auth.test and each method the agent uses. Never print tokens.",
+      "evidence": [
+        {
+          "source": "S9",
+          "quote": "After the user approves the request to install your app (and grants access to the required permissions), Slack will redirect the user"
+        }
+      ]
+    },
+    {
+      "title": "Distribute the app and test a second workspace",
+      "phase": "configure",
+      "owner": "together",
+      "ownerWhy": "You change app settings and approve the second install.",
+      "minutes": 30,
+      "detail": "Enable distribution for the app, following https://docs.slack.dev/app-management/distribution. Then install it in a separate workspace to confirm outside customers can connect.",
+      "values": [],
+      "agentPrompt": "Read https://docs.slack.dev/app-management/distribution and list what I must change to distribute the app. Check the code handles multiple workspaces. Stop and ask me at any sign-in, legal term or final submission. Never print secrets.",
+      "evidence": [
+        {
+          "source": "S1",
+          "quote": "Occurs when attempting to install/authorize an undistributed Slack API app on a team where the app was not created."
+        }
+      ]
+    },
+    {
+      "title": "Get real workspaces using it",
+      "phase": "approve",
+      "owner": "you",
+      "ownerWhy": "Only you can recruit real customers.",
+      "minutes": 60,
+      "detail": "If you want a listing, start onboarding customers now, because this can take a long time. Check the current minimum install count before you plan a submission date.",
+      "values": [],
+      "agentPrompt": null,
+      "evidence": [
+        {
+          "source": "S4",
+          "quote": "This was a[known shortcoming](https://github.com/appsmithorg/appsmith/issues/39661#issuecomment-2765398945) but since it was taking long time to be active for 10 workspaces"
+        }
+      ]
+    },
+    {
+      "title": "Prepare the Marketplace submission",
+      "phase": "approve",
+      "owner": "together",
+      "ownerWhy": "The agent drafts; you confirm claims and record demos.",
+      "minutes": 180,
+      "detail": "Write a use-based reason for every scope, and remove unused or planned scopes. Prepare the listing text, privacy policy, install instructions, a video demo and the security and compliance answers.",
+      "values": [],
+      "agentPrompt": "Audit my Slack scopes against actual API calls and flag unused, legacy or broad ones. Draft a reason for each scope, listing text, install instructions and a demo script. Check that the manifest and install URL request the same scopes. Do not invent compliance claims. Stop before any legal term or submission. Never print secrets.",
+      "evidence": [
+        {
+          "source": "S10",
+          "quote": "Don’t just tell us what the scope does (we know that already) but rather tell us how your app uses it"
+        },
+        {
+          "source": "S5",
+          "quote": "We can only review and approve scopes and functionality that are already available within your app (that we can test or see comprehensive demos for)."
+        }
+      ]
+    },
+    {
+      "title": "Submit for review",
+      "phase": "approve",
+      "owner": "you",
+      "ownerWhy": "Submitting accepts the Marketplace Agreement.",
+      "minutes": 20,
+      "detail": "Submit from your app settings and give an email address you monitor. Check the estimated review time shown on the submission page.",
+      "values": [],
+      "agentPrompt": null,
+      "evidence": [
+        {
+          "source": "S5",
+          "quote": "please take a look at the estimated time for review listed on the submission page of your"
+        },
+        {
+          "source": "S10",
+          "quote": "takes effect when you submit your app for review, and no separate agreement is required."
+        }
+      ]
+    },
+    {
+      "title": "Wait for review and answer feedback",
+      "phase": "approve",
+      "owner": "provider",
+      "ownerWhy": "Slack controls the review queue.",
+      "minutes": 0,
+      "detail": "Address each point and resubmit. Once a reviewer is assigned, resubmitting does not reset your place in the queue.",
+      "values": [],
+      "agentPrompt": null,
+      "evidence": [
+        {
+          "source": "S5",
+          "quote": "Once your submission has been assigned to a reviewer, your place in the queue is not reset when you resubmit with changes."
+        }
+      ]
+    }
+  ],
+  "approvalChecklist": [
+    {
+      "text": "Request the fewest scopes, and explain how your app uses each one.",
+      "evidence": [
+        {
+          "source": "S10",
+          "quote": "provide clear reasons for each of the scopes you include in your submitted app."
+        }
+      ]
+    },
+    {
+      "text": "Include only scopes for features that reviewers can test now.",
+      "evidence": [
+        {
+          "source": "S10",
+          "quote": "include scopes in your submitted app intended for future functionality. We will only approve scopes related to functionality we can test"
+        }
+      ]
+    },
+    {
+      "text": "Remove legacy, restricted and broad scopes such as identity.*, admin.* and search:read.",
+      "evidence": [
+        {
+          "source": "S5",
+          "quote": "your app does not request legacy/restricted scopes, scopes that provide extensive access to workspace data, or coded workflow scopes"
+        }
+      ]
+    },
+    {
+      "text": "Avoid user-token history scopes unless a clear use case requires them.",
+      "evidence": [
+        {
+          "source": "S10",
+          "quote": "(e.g. user token *:history scopes) without a clear use case that requires them"
+        }
+      ]
+    },
+    {
+      "text": "Use user-token scopes only when the app acts as the signed-in user.",
+      "evidence": [
+        {
+          "source": "S10",
+          "quote": "We will return submissions where user token scopes are being used unnecessarily."
+        }
+      ]
+    },
+    {
+      "text": "Test the whole reviewer path in a fresh workspace, and make your landing page instructions and commands accurate.",
+      "evidence": [
+        {
+          "source": "S7",
+          "quote": "Create a fresh Slack workspace, install your own app, and go through every flow they'll check."
+        },
+        {
+          "source": "S7",
+          "quote": "The landing page linked to a login page with no explanation of what to do after logging in."
+        }
+      ]
+    }
+  ],
+  "gotchas": [
+    {
+      "text": "Access tokens never expire unless you turn on rotation, after which they expire every 12 hours.",
+      "evidence": [
+        {
+          "source": "S13",
+          "quote": "Without token rotation, the access token never expires. With token rotation, it expires every 12 hours."
+        }
+      ]
+    },
+    {
+      "text": "With rotation, save the new refresh token from every response.",
+      "evidence": [
+        {
+          "source": "S13",
+          "quote": "The previous token stops working as soon as it is redeemed, so an app that keeps reusing its original refresh token will fail"
+        }
+      ]
+    },
+    {
+      "text": "Turning on PKCE is one-way without Slack support, and it makes refresh tokens expire in 30 days.",
+      "evidence": [
+        {
+          "source": "S15",
+          "quote": "Enabling PKCE marks your app as a public client, which is is a one-way operation."
+        },
+        {
+          "source": "S15",
+          "quote": "all refresh tokens issued to your app will expire in 30 days instead of lasting indefinitely."
+        }
+      ]
+    },
+    {
+      "text": "If PKCE is on, localhost redirects count as desktop redirects and cannot request bot scopes.",
+      "evidence": [
+        {
+          "source": "S15",
+          "quote": "Desktop redirects are not allowed to request bot scopes."
+        },
+        {
+          "source": "S15",
+          "quote": "are treated as desktop redirects if the app has opted into PKCE."
+        }
+      ]
+    },
+    {
+      "text": "Adding scopes affects existing installs only after those workspaces reinstall.",
+      "evidence": [
+        {
+          "source": "S14",
+          "quote": "such as adding scopes, only take effect for existing installs after workspaces reinstall your app."
+        }
+      ]
+    },
+    {
+      "text": "After listing, new scopes and redirect URLs do not work until you submit and publish the change, so test in a staging app.",
+      "evidence": [
+        {
+          "source": "S5",
+          "quote": "(such as scope changes or updated redirect URIs) will not work until you have submitted and published the changes."
+        }
+      ]
+    },
+    {
+      "text": "Slack may run a security review at any time after you submit, and can block or remove apps that fail its requirements.",
+      "evidence": [
+        {
+          "source": "S10",
+          "quote": "at any point after an app is submitted to the Slack Marketplace. Please note that your app may be blocked or removed"
+        }
+      ]
+    }
+  ],
+  "blockers": [
+    {
+      "symptom": "invalid_team_for_non_distributed_app when a customer installs.",
+      "fix": "Enable distribution for the app before sharing the install link.",
+      "evidence": [
+        {
+          "source": "S1",
+          "quote": "Occurs when attempting to install/authorize an undistributed Slack API app on a team where the app was not created."
+        }
+      ]
+    },
+    {
+      "symptom": "bad_redirect_uri or a failed code exchange.",
+      "fix": "Use an HTTPS redirect_uri that matches or sits under a configured Redirect URL, and send the same value in both steps.",
+      "evidence": [
+        {
+          "source": "S1",
+          "quote": "Your `redirect_uri` must match or be a subdirectory of a Redirect URL configured under **App Management**."
+        },
+        {
+          "source": "S1",
+          "quote": "If you sent a `redirect_uri` field in the first step, you must send that same field with the same value in this step."
+        }
+      ]
+    },
+    {
+      "symptom": "unapproved_scope on a published app.",
+      "fix": "Remove the scope from the install URL until it has been submitted and approved.",
+      "evidence": [
+        {
+          "source": "S1",
+          "quote": "Occurs if attempting to install a published app for which the requested scopes aren't approved"
+        }
+      ]
+    },
+    {
+      "symptom": "Reading channel history is very slow or returns only 15 messages.",
+      "fix": "Cache and use events where you can, honor Retry-After, and plan for Marketplace approval if history is central.",
+      "evidence": [
+        {
+          "source": "S16",
+          "quote": "get Tier 1 limits and at most 15 messages per request from"
+        }
+      ]
+    },
+    {
+      "symptom": "A bot cannot read a channel's history even though it has the scope.",
+      "fix": "Add the bot to the channel, and show a clear message for private channels.",
+      "evidence": [
+        {
+          "source": "S7",
+          "quote": "the bot needs to be a member of the channel to call conversations.history , even with the channels:history scope."
+        }
+      ]
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "What exact settings are needed to enable public distribution, and is there an install cap for unlisted apps?",
+      "howToFindOut": "Read https://docs.slack.dev/app-management/distribution and check the distribution settings in your app."
+    },
+    {
+      "question": "Which existing and new installs do the unlisted-app history limits apply to, and from what date?",
+      "howToFindOut": "Read the rate limit notes on the conversations.history and conversations.replies method pages."
+    },
+    {
+      "question": "Do you need a particular Slack plan to create and test the app?",
+      "howToFindOut": "Try creating the app in your workspace, or use a Slack developer sandbox and check its terms."
+    },
+    {
+      "question": "What security evidence and reviewer test accounts will your submission need?",
+      "howToFindOut": "Read Slack's Security Review page and the submission form in your app settings."
+    }
+  ],
+  "labels": {
+    "needOwnApp": "documented",
+    "wait.documented": "documented",
+    "wait.reported": "reported",
+    "beforeApproval": "documented",
+    "prerequisites.0": "documented",
+    "prerequisites.1": "documented",
+    "prerequisites.2": "documented",
+    "prerequisites.3": "documented",
+    "prerequisites.4": "documented",
+    "steps.0": "documented",
+    "steps.1": "documented",
+    "steps.2": "documented",
+    "steps.3": "documented",
+    "steps.4": "documented",
+    "steps.5": "reported",
+    "steps.6": "documented",
+    "steps.7": "documented",
+    "steps.8": "documented",
+    "approvalChecklist.0": "documented",
+    "approvalChecklist.1": "documented",
+    "approvalChecklist.2": "documented",
+    "approvalChecklist.3": "documented",
+    "approvalChecklist.4": "documented",
+    "approvalChecklist.5": "reported",
+    "gotchas.0": "documented",
+    "gotchas.1": "documented",
+    "gotchas.2": "documented",
+    "gotchas.3": "documented",
+    "gotchas.4": "documented",
+    "gotchas.5": "documented",
+    "gotchas.6": "documented",
+    "blockers.0": "documented",
+    "blockers.1": "documented",
+    "blockers.2": "documented",
+    "blockers.3": "documented",
+    "blockers.4": "reported"
+  },
+  "checkLog": [
+    {
+      "kind": "corrected",
+      "before": "Build the install flow and token storage. Send users to the v2 authorize URL with a state value, then exchange the code at oauth.v2.access. Store the tokens and granted scopes per installation, and handle missing_scope and Retry-After.",
+      "after": "Send users to the v2 authorize URL with a state value, then exchange the code at oauth.v2.access. Store the tokens and granted scopes per installation, and handle Retry-After.",
+      "why": "Evidence never mentions missing_scope."
+    },
+    {
+      "kind": "corrected",
+      "before": "Get real workspaces using it. If you want a listing, start onboarding customers now, because this can take longer than building. Check the current minimum install count before you plan a submission date.",
+      "after": "If you want a listing, start onboarding customers now, because this can take a long time. Check the current minimum install count before you plan a submission date.",
+      "why": "Evidence says it took long, not longer than building."
+    }
+  ],
+  "tests": [
+    {
+      "id": "T1",
+      "name": "Discovery document on mcp.slack.com",
+      "result": "mcp.slack.com publishes OAuth metadata. Authorize URL https://slack.com/oauth/v2_user/authorize. Token URL https://slack.com/api/oauth.v2.user.access. PKCE methods: S256. It does not advertise client self-registration. This is the MCP server, which is separate from the main API.",
+      "pass": true
+    },
+    {
+      "id": "T2",
+      "name": "Discovery document on slack.com",
+      "result": "slack.com publishes OAuth metadata. Authorize URL https://slack.com/openid/connect/authorize. Token URL https://slack.com/api/openid.connect.token. PKCE methods: not stated. It does not advertise client self-registration.",
+      "pass": true
+    },
+    {
+      "id": "T3",
+      "name": "Discovery document on api.slack.com",
+      "result": "api.slack.com publishes OAuth metadata. Authorize URL https://slack.com/openid/connect/authorize. Token URL https://slack.com/api/openid.connect.token. PKCE methods: not stated. It does not advertise client self-registration.",
+      "pass": true
+    },
+    {
+      "id": "T4",
+      "name": "Authorize URL with a made-up client ID",
+      "result": "https://slack.com/oauth/v2/authorize responded with HTTP 200. The response did not say whether the client ID was checked.",
+      "pass": true
+    },
+    {
+      "id": "T5",
+      "name": "Token URL with made-up credentials",
+      "result": "https://slack.com/api/oauth.v2.access is live and answered HTTP 200 with error \"invalid_code\" to made-up credentials.",
+      "pass": true
+    },
+    {
+      "id": "T6",
+      "name": "Opened the app console without an account",
+      "result": "https://api.slack.com/apps answered HTTP 200 without redirecting to sign-in. The agent did not go further.",
+      "pass": true
+    }
+  ],
+  "composio": {
+    "status": "managed",
+    "toolkit": "SLACK"
+  },
+  "origin": "library",
+  "slug": "slack",
+  "app": {
+    "name": "Slack",
+    "domain": "slack.com",
+    "about": "Team messaging and collaboration platform with apps and APIs."
+  },
+  "createdAt": "2026-12-22T20:58:21.405Z",
+  "model": "claude-sonnet-5-6",
+  "seconds": 114,
+  "sources": [
+    {
+      "id": "T1",
+      "kind": "test",
+      "title": "Discovery document on mcp.slack.com",
+      "url": "https://mcp.slack.com/.well-known/oauth-authorization-server",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "T2",
+      "kind": "test",
+      "title": "Discovery document on slack.com",
+      "url": "https://slack.com/.well-known/openid-configuration",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "T3",
+      "kind": "test",
+      "title": "Discovery document on api.slack.com",
+      "url": "https://api.slack.com/.well-known/openid-configuration",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S1",
+      "kind": "official",
+      "title": "Installing via OAuth authorization code flow | Slack Developer Docs",
+      "url": "https://docs.slack.dev/authentication/installing-with-oauth",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S2",
+      "kind": "official",
+      "title": "https://docs.slack.dev/reference/methods/oauth.v2.access.md",
+      "url": "https://docs.slack.dev/reference/methods/oauth.v2.access.md",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S3",
+      "kind": "community",
+      "title": "Feed Item Detail | Salesforce Trailblazer Community",
+      "url": "https://trailhead.salesforce.com/trailblazer-community/feed/0D5KX00000KhkQl0AJ",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S4",
+      "kind": "community",
+      "title": "[Task]: Submit Slack App for Review",
+      "url": "https://github.com/appsmithorg/appsmith/issues/39661",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S5",
+      "kind": "official",
+      "title": "Slack Marketplace review process | Slack Developer Docs",
+      "url": "https://docs.slack.dev/slack-marketplace/slack-marketplace-review-guide",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S6",
+      "kind": "official",
+      "title": "https://docs.slack.dev/legacy/legacy-authentication/legacy-sign-in-with-slack.md",
+      "url": "https://docs.slack.dev/legacy/legacy-authentication/legacy-sign-in-with-slack.md",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S7",
+      "kind": "community",
+      "title": "We spent 4 months getting approved on the Slack Marketplace. Here&#x27;s every rejection and what we had to fix. | Qevo Blog | Qevo",
+      "url": "https://www.getqevo.com/blog/slack-app-review",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S8",
+      "kind": "community",
+      "title": "Feed Item Detail | Salesforce Trailblazer Community",
+      "url": "https://trailhead.salesforce.com/trailblazer-community/feed/0D5KX00000KhkPV0AZ",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S9",
+      "kind": "official",
+      "title": "OAuth | Slack Developer Docs",
+      "url": "https://docs.slack.dev/tools/node-slack-sdk/oauth",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S10",
+      "kind": "official",
+      "title": "Submission guidelines and requirements | Slack Developer Docs",
+      "url": "https://docs.slack.dev/slack-marketplace/slack-marketplace-app-guidelines-and-requirements",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S11",
+      "kind": "official",
+      "title": "OAuth modules | Slack Developer Docs",
+      "url": "https://docs.slack.dev/tools/python-slack-sdk/oauth",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S12",
+      "kind": "official",
+      "title": "https://docs.slack.dev/reference/methods/apps.manifest.create.md",
+      "url": "https://docs.slack.dev/reference/methods/apps.manifest.create.md",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S13",
+      "kind": "official",
+      "title": "Using token rotation | Slack Developer Docs",
+      "url": "https://docs.slack.dev/authentication/using-token-rotation",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S14",
+      "kind": "official",
+      "title": "App manifests | Slack Developer Docs",
+      "url": "https://docs.slack.dev/app-manifests",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S15",
+      "kind": "official",
+      "title": "Using PKCE | Slack Developer Docs",
+      "url": "https://docs.slack.dev/authentication/using-pkce",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S16",
+      "kind": "official",
+      "title": "Rate limits | Slack Developer Docs",
+      "url": "https://docs.slack.dev/apis/web-api/rate-limits",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S17",
+      "kind": "official",
+      "title": "Getting started with Add to Slack | Slack Developer Docs",
+      "url": "https://docs.slack.dev/app-management/add-to-slack/getting-started",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "T4",
+      "kind": "test",
+      "title": "Authorize URL with a made-up client ID",
+      "url": "https://slack.com/oauth/v2/authorize",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "T5",
+      "kind": "test",
+      "title": "Token URL with made-up credentials",
+      "url": "https://slack.com/api/oauth.v2.access",
+      "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "T6",
+      "kind": "test",
+      "title": "Opened the app console without an account",
+      "url": "https://api.slack.com/apps",
+      "fetchedAt": "2026-12-22"
+    }
+  ],
+  "review": {
+    "date": "2026-12-23",
+    "notes": [
+      "The 10 active workspaces rule is official. The agent had credited only a developer report, so we corrected the text and source.",
+      "The agent rated Slack as having no approval wait, because unlisted apps are allowed. We changed it to the Marketplace review time, because unlisted apps are limited to 1 history request a minute and 15 messages, which most agents cannot live with.",
+      "Review times of 10 business days, then up to 10 weeks, match the Slack review guide."
+    ]
+  }
+}
