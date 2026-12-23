@@ -4,6 +4,14 @@ Type an app's name or website and get a guide to creating its OAuth app and gett
 
 **Live:** https://authready-five.vercel.app
 
+**In your terminal:**
+
+```bash
+npx -y https://authready-five.vercel.app/cli.tgz                    # search and browse
+npx -y https://authready-five.vercel.app/cli.tgz guide slack        # open one guide
+npx -y https://authready-five.vercel.app/cli.tgz agent --install    # teach your coding agent to use it
+```
+
 ## The problem, as we understand it
 
 To let users connect Gmail or Slack, a developer needs an OAuth app: a registration with the provider that every user connection runs through. Creating it is usually minutes of work. Getting it approved for any customer can take weeks, and that rarely shows up until late.
@@ -29,6 +37,8 @@ Existing setup docs, including good ones, cover the clicks. They seldom say how 
 14. **The handoff is code.** Every guide for a catalogued app gives the callback URL, toolkit ID and auth config code for Composio. For Google apps it also writes the forwarding route, because Composio's Google guides ask for a callback on your own domain before verification.
 15. **The look follows Composio's site** (type, square edges, hairlines, blue), so the guides would sit naturally beside it. No logo is used, and the footer says the project is independent.
 
+16. **One command line tool for people and agents.** It has no engine of its own: it reads the same guides, starts the same live run and bundles the same `lib/` code for config. In a terminal it animates. Piped, it prints Markdown, and `--brief` gives an agent the answer in about 1,000 tokens. Progress goes to stderr, and exit code 3 means "ask the person which app". It strips control codes from web text and hides secrets in pasted errors before sending them.
+
 What we learned from Composio, Nango, Arcade, WorkOS and Pipedream, and what we changed because of it, is in [docs/STUDY.md](docs/STUDY.md).
 
 We left out all 100 guides, accounts, comparison pages and automated form filling.
@@ -53,6 +63,7 @@ It covers what comes before the broker. It checks live whether registration can 
 | Sorting and reading waiting times | `lib/wait.ts` |
 | Filled-in links, client metadata, server config and the coding agent task | `lib/prepare.ts` |
 | Composio callback, auth config code and handoff notes | `lib/composio.ts` |
+| Command line tool, packed as `public/cli.tgz` on each build | `cli/`, `scripts/cli.mts` |
 | Live endpoint tests and metadata discovery | `lib/tests.ts` |
 | What the metadata proves about the main API | `lib/protocol.ts` |
 | Search, page reading, blocked private hosts | `lib/net.ts` |
@@ -70,6 +81,7 @@ npm install
 cp .env.example .env.local   # add GOOGLE_GENERATIVE_AI_API_KEY and BLOB_READ_WRITE_TOKEN
 npm run dev
 npm test
+npm run cli && node cli/dist/authready.mjs slack   # build and try the command line tool
 npx tsx scripts/eval.mts data/guides   # score a folder of guides
 npm run guides -- "Zoom" "Notion"   # add guides to data/guides
 ```

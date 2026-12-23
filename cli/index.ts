@@ -1,0 +1,186 @@
+import { spawn } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import path from "node:path";
+import { parseArgs } from "node:util";
+import pkg from "./package.json";
+import { composioLine } from "../lib/format";
+import { redirectProblem, splitScopes } from "../lib/prepare";
+import { redact } from "../lib/redact";
+import type { Guide } from "../lib/schema";
+import { BASE, bySlug, Fail, fromContract, markdown, research, saved, search, unstick, type Contract } from "./api";
+import { ask, intro, menu, progress } from "./home";
+import { items } from "./prep";
+import { skill } from "./skill";
+import { amber, blue, bold, clean, dim, green, grey, guard, indent, io, pad, play, print, red, wrap } from "./term";
+import { answer, brief, details, next, overview, stepList, url } from "./view";
+
+const NPX = `npx -y ${BASE}/cli.tgz`;
+const viaNpx = process.env.npm_command === "exec";
+const HELP = `AuthReady: how hard a provider's OAuth app is, how long approval takes, and what to do next.
+
+Usage
+  authready                          Search and browse
+  authready <app>                    Same as: guide <app>
+  authready guide <app or website>   Open a guide, or research the app live if there is none
+  authready prep <app> [item]        Config and code: task, env, json, link, manifest, ts, py, ...
+  authready stuck <app> "message"    Explain an error or a review rejection (use - to read stdin)
+  authready search <name>            Search Composio's OAuth catalogue, offline
+  authready agent [--install]        Print the skill for coding agents, or add it to this project
+
+Options
+  --brief, --md, --json   Output for guide. Piped output is Markdown unless you say otherwise
+  --full                  Show every section of a guide in the terminal
+  --fresh                 Research the app again, even if a guide exists
+  --redirect <url>  --scopes "a b"  --name <app name>  --out <file>   For prep
+  --global, --force       For agent --install, and --out over an existing file
+  --no-motion             Skip the animation. NO_COLOR also works
+  --help, --version
+
+Live research takes 30 to 90 seconds. Exit codes: 0 done, 1 failed, 2 wrong usage, 3 the name fits several apps.`;
+
+const { values: f, positionals: args } = (() => {
+  try {
+    return parseArgs({ allowPositionals: true, options: {
+      brief: { type: "boolean" }, md: { type: "boolean" }, json: { type: "boolean" }, full: { type: "boolean" }, fresh: { type: "boolean" }, redirect: { type: "string" }, scopes: { type: "string" }, name: { type: "string" }, out: { type: "string" },
+      install: { type: "boolean" }, global: { type: "boolean" }, force: { type: "boolean" }, "no-motion": { type: "boolean" }, help: { type: "boolean", short: "h" }, version: { type: "boolean", short: "v" },
+    } });
+  } catch (e) { console.error(`${(e as Error).message}\nRun authready --help to see the options.`); process.exit(2); }
+})();
+if (f["no-motion"]) io.motion = false;
+if (f.json || f.md || f.brief) io.pretty = false;
+const need = (v: string, what: string) => { if (!v.trim()) throw new Fail(what, 2); return v.trim(); };
+
+async function find(q: string): Promise<Contract> {
+  if (!f.fresh) { const have = await saved(q); if (have) return have; }
+  const p = progress(q);
+  let slug: string;
+  try { slug = await research(q, !!f.fresh, p.on); p.end(true); } catch (e) { p.end(false); throw e; }
+  const g = await bySlug(slug);
+  if (!g) throw new Fail("The guide was written but could not be opened. Run the command again.");
+  return g;
+}
+
+function save(file: string, text: string) {
+  if (existsSync(file) && !f.force) throw new Fail(`${file} already exists. Add --force to replace it.`, 2);
+  mkdirSync(path.dirname(path.resolve(file)), { recursive: true });
+  writeFileSync(file, text.endsWith("\n") ? text : `${text}\n`);
+  console.error(`Wrote ${file}`);
+}
+
+async function guide(q: string) {
+  const c = await find(q), g = fromContract(c);
+  if (f.json) return print(JSON.stringify(c, null, 2));
+  if (f.brief) return print(brief(g).replaceAll("authready prep", `${viaNpx ? NPX : "authready"} prep`).replaceAll("authready guide", `${viaNpx ? NPX : "authready"} guide`));
+  if (f.md || !io.pretty) return print(await markdown(g.slug));
+  await show(g);
+  if (f.full) { print([...stepList(g), ...details(g)]); print(indent([dim(`Sources: ${url(g)}`), ""])); } else print(next(g));
+}
+const show = (g: Guide) => play((p) => overview(g, p), 750);
+
+function inputs(g: Guide) {
+  const redirect = f.redirect?.trim() || "https://YOUR_DOMAIN/oauth/callback";
+  if (f.redirect) {
+    const note = redirectProblem(redirect);
+    if (!URL.canParse(redirect)) throw new Fail(`--redirect: ${note}`, 2);
+    if (note) console.error(`Note: ${note}`);
+  }
+  return { name: f.name?.trim() || "My agent", redirect, scopes: f.scopes === undefined ? g.automation.starterScopes : splitScopes(f.scopes) };
+}
+function prep(g: Guide, want?: string) {
+  const all = items(g, inputs(g), !!f.redirect), one = all.find((x) => x.id === want);
+  if (want && !one) throw new Fail(`${g.app.name} has no "${want}". Choose from: ${all.map((x) => x.id).join(", ")}`, 2);
+  if (one) {
+    if (f.json) return print(JSON.stringify(one, null, 2));
+    if (one.note) console.error(io.pretty ? dim(one.note) : `Note: ${one.note}`);
+    return f.out ? save(f.out, one.text) : print(one.text);
+  }
+  if (f.json) return print(JSON.stringify(all, null, 2));
+  const rows = all.map((x) => `${blue(pad(x.id, 14))}${x.about}`);
+  print(io.pretty ? ["", ...indent([bold(`Get ${g.app.name} ready before you sign in`), ...wrap(composioLine(g), Math.min(io.width - 4, 92)).map(dim), "", ...rows, "", dim(`Example: authready prep ${g.slug} env --redirect https://example.com/oauth/callback`)]), ""] : [`Items for ${g.app.name}. Get one with: ${viaNpx ? NPX : "authready"} prep ${g.slug} <item>`, ...rows]);
+}
+
+async function stuck(q: string, message: string) {
+  // Hidden here first, then again on the server.
+  const text = redact(message === "-" || (!message && !process.stdin.isTTY) ? readFileSync(0, "utf8") : message);
+  if (text.trim().length < 6) throw new Fail('Add the error or the reviewer\'s message, such as: authready stuck slack "invalid_redirect_uri"', 2);
+  const g = await saved(q);
+  if (!g) throw new Fail(`There is no guide for "${q}" yet. Run: authready guide "${q}"`);
+  const p = io.pretty ? progress(`that ${g.app.name} problem`) : null;
+  if (!p) console.error("Looking into it. This takes about 20 seconds.");
+  try {
+    p?.on({ t: "step", id: "s", text: "Searching docs and developer threads", state: "run" });
+    const a = await unstick(g.slug, text.slice(0, 4000));
+    p?.end(false);
+    print(f.json ? JSON.stringify(a, null, 2) : answer(a, g.app.name));
+  } catch (e) { p?.end(false); throw e; }
+}
+
+function agent() {
+  const text = skill(NPX);
+  if (!f.install) return print(text);
+  const file = path.join(f.global ? homedir() : process.cwd(), ".claude/skills/authready/SKILL.md");
+  save(file, text);
+  print(`${green("✓")} Coding agents that read .claude/skills now know about AuthReady.`);
+}
+
+function open(link: string) {
+  const [cmd, ...a] = process.platform === "darwin" ? ["open", link] : process.platform === "win32" ? ["explorer", link] : ["xdg-open", link];
+  spawn(cmd, a, { stdio: "ignore", detached: true }).on("error", () => print(link)).unref();
+}
+
+async function home() {
+  await intro();
+  for (;;) {
+    const q = await ask();
+    if (!q) return;
+    let g: Guide;
+    try { g = fromContract(await find(q)); } catch (e) {
+      const options = e instanceof Fail && e.code === 3 ? (e.extra.options as { query: string; name: string; about: string }[]) : null;
+      if (!options) { print(["", `  ${red("✕")} ${(e as Error).message}`]); continue; }
+      const id = await menu("Which one do you mean?", options.map((o) => ({ id: o.query, name: clean(o.name), about: o.about })));
+      if (!id) continue;
+      try { g = fromContract(await find(id)); } catch (x) { print(["", `  ${red("✕")} ${(x as Error).message}`]); continue; }
+    }
+    await show(g);
+    for (;;) {
+      const to = await menu(g.app.name, [{ id: "steps", name: "Steps", about: `${g.steps.length} steps, and who does each one` }, { id: "more", name: "Requirements", about: "waiting times, scopes, traps and blockers" }, { id: "prep", name: "Config and code", about: "for your server, your coding agent and Composio" }, { id: "web", name: "Open in browser", about: "with every source" }, { id: "back", name: "Another app", about: "" }]);
+      if (!to || to === "back") break;
+      if (to === "steps") print(stepList(g));
+      if (to === "more") print(details(g));
+      if (to === "web") open(url(g));
+      if (to === "prep") {
+        const all = items(g, inputs(g), false), id = await menu("What do you need?", all.map((x) => ({ id: x.id, name: x.id, about: x.about }))), it = all.find((x) => x.id === id);
+        if (it) print(["", `  ${bold(it.about)}`, ...(it.note ? [`  ${dim(it.note)}`] : []), "", it.text, "", `  ${dim(`Save it: authready prep ${g.slug} ${it.id} --out <file>`)}`]);
+      }
+    }
+  }
+}
+
+async function main() {
+  const [cmd = "", ...rest] = args;
+  if (f.version) return print(pkg.version);
+  if (f.help || cmd === "help") return print(HELP);
+  if (!cmd) {
+    if (io.pretty && process.stdin.isTTY) return home();
+    return print(HELP);
+  }
+  if (cmd === "agent") return agent();
+  if (cmd === "search") {
+    const hits = search(need(rest.join(" "), "Add a name to search for, such as: authready search notion"), f.json ? 50 : 12);
+    if (f.json) return print(JSON.stringify(hits, null, 2));
+    if (!hits.length) return print("Not in Composio's OAuth catalogue. You can still run: authready guide <app>");
+    return print(hits.map((h) => `${pad(h.name, 34)}${h.auth === "managed" ? blue(pad("managed by Composio", 21)) : pad("bring your own app", 21)}${grey(h.toolkit)}`));
+  }
+  if (cmd === "prep") { const [app = "", item] = rest; return prep(fromContract(await find(need(app, "Add an app, such as: authready prep slack"))), item); }
+  if (cmd === "stuck") { const [app = "", ...msg] = rest; return stuck(need(app, 'Add an app and a message, such as: authready stuck slack "invalid_redirect_uri"'), msg.join(" ")); }
+  return guide(need((cmd === "guide" ? rest : args).join(" "), "Add an app, such as: authready guide slack"));
+}
+
+guard();
+main().then(() => { process.exitCode ||= 0; }, (e: Error) => {
+  const known = e instanceof Fail, code = known ? e.code : 1, options = known ? (e.extra.options as { query: string; about: string }[] | undefined) : undefined;
+  if (f.json) print(JSON.stringify({ error: e.message, code, ...(known ? e.extra : {}) }, null, 2));
+  else console.error([`${io.pretty ? `\n  ${red("✕")} ` : "Error: "}${e.message}`, ...(options || []).map((o) => `  ${amber(JSON.stringify(o.query))}  ${dim(o.about)}`)].join("\n"));
+  process.exitCode = code;
+});

@@ -9,7 +9,9 @@
     "lint": "eslint",
     "guides": "tsx --env-file=.env.local scripts/build.mts",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test lib/*.test.ts"
+    "test": "tsx --test lib/*.test.ts cli/*.test.ts",
+    "cli": "tsx scripts/cli.mts",
+    "prebuild": "npm run cli"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.148",
@@ -24,6 +26,7 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "esbuild": "^0.28.2",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
     "tsx": "^4.23.16",

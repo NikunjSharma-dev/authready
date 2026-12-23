@@ -1,0 +1,11 @@
+{
+  "name": "authready",
+  "version": "0.2.0",
+  "description": "How hard a provider's OAuth app is, how long approval takes, and what to do next.",
+  "type": "module",
+  "bin": { "authready": "authready.mjs" },
+  "files": ["authready.mjs", "README.md"],
+  "engines": { "node": ">=20" },
+  "homepage": "https://authready-five.vercel.app",
+  "repository": "github:NikunjSharma-dev/authready"
+}

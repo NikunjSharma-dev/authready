@@ -7,7 +7,8 @@ import { provesRoute, shortcuts } from "./leads";
 import { needsPerson } from "./owners";
 import { agentBrief, PREFILL, registerCommand } from "./prepare";
 import type { Guide } from "./schema";
-import { redact, replyText } from "./unstick";
+import { redact } from "./redact";
+import { replyText } from "./unstick";
 import { daysIn, longestReport, quotesProvider, reportDate } from "./wait";
 
 test("a copied quote is found through markdown and typography", () => {

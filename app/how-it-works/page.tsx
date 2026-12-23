@@ -26,6 +26,8 @@ export default function Page() {
       <ul className="list">{labels.map(([n, c, t]) => <li key={n}><span className={`ev ${c}`} style={{ marginLeft: 0, marginRight: 10 }}><b className="chip">{n}</b></span>{t}</li>)}</ul>
       <h2 style={{ marginTop: 48 }}>Where Composio fits</h2>
       <p>AuthReady covers the part before a connection exists: the provider&apos;s console, the review and the wait. Composio covers what comes after: the sign-in, the tokens and the refreshes. Each guide says whether Composio already runs a shared app you can launch on, then gives you the callback URL and the code to plug in your own. We follow Composio&apos;s published docs and type-check the TypeScript against its SDK, but have not run it with a real app. We never ask for keys.</p>
+      <h2 id="cli" style={{ marginTop: 48 }}>In your terminal</h2>
+      <p>The command line tool opens the same guides, runs the same live research and prints the same config and code. In a terminal it draws the timeline. When its output is piped, as it is for a coding agent, it switches to plain Markdown or JSON. It has no dependencies and never asks for a key.</p>
       <h2 style={{ marginTop: 48 }}>When you get stuck</h2>
       <p>Every guide has a box for the error or reviewer email you got. The agent researches that exact message, checks its quotes the same way, and drafts a reply if a reviewer wrote to you. We hide email addresses and likely keys first and save nothing you paste.</p>
       <h2 style={{ marginTop: 48 }}>Limits</h2>

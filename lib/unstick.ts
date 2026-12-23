@@ -2,16 +2,8 @@ import { z } from "zod";
 import { claims, condense, labelFor, quoteFound, type Loaded } from "./evidence";
 import { ask } from "./llm";
 import { readPage, search, type Hit } from "./net";
+import { redact } from "./redact";
 import type { Guide, Label, Source } from "./schema";
-
-/** People paste logs, so hide anything that looks like a credential or a person before it goes anywhere. */
-export function redact(s: string) {
-  return s
-    .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, "[email]")
-    .replace(/\b(Bearer|Basic)\s+[\w.~+/=-]{8,}/gi, "$1 [hidden]")
-    .replace(/((?:client_?secret|access_?token|refresh_?token|id_?token|api_?key|password|code|code_verifier|assertion)["']?\s*[=:]\s*["']?)(?!\[)[^\s"'&,}]{6,}/gi, "$1[hidden]")
-    .replace(/\b(?=[\w.~+/-]*\d)(?=[\w.~+/-]*[A-Za-z])[\w~+-]{28,}(?:\.[\w~+-]+)*/g, "[hidden]");
-}
 
 const evidence = z.object({ source: z.string(), quote: z.string().describe("Exact words copied from that source, 5 to 40 words") });
 const claim = z.object({ text: z.string(), evidence: z.array(evidence).describe("Empty if no source supports it") });

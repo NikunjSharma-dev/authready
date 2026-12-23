@@ -1,0 +1,19 @@
+# authready
+
+How hard a provider's OAuth app is, how long approval takes, and what to do next.
+
+```bash
+npx -y https://authready-five.vercel.app/cli.tgz            # search and browse
+npx -y https://authready-five.vercel.app/cli.tgz slack      # open one guide
+npm i -g https://authready-five.vercel.app/cli.tgz          # install the `authready` command
+```
+
+| Command | What it does |
+|---|---|
+| `authready guide <app>` | Opens a guide, or researches the app live if there is none |
+| `authready prep <app> [item]` | Prints config and code: `.env`, a coding agent task, Composio code and more |
+| `authready stuck <app> "message"` | Explains an error or a review rejection |
+| `authready search <name>` | Searches Composio's OAuth catalogue, offline |
+| `authready agent --install` | Adds a skill to `.claude/skills` so your coding agent can use this |
+
+In a terminal you get colour and motion. Piped output is plain Markdown, and `--brief` and `--json` are there for agents and scripts. No dependencies, no sign-in, no telemetry. `stuck` hides emails and likely keys on your machine before it sends anything.
