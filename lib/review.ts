@@ -19,26 +19,29 @@ const GATE = new RegExp(`\\b${NOT_YET}\\b[^.\\n]{0,160}\\b${HELD}\\b|\\b${HELD}\
 /** The provider says that an app without the listing or review is held back, as Slack and Xero do. */
 export const listingIsGate = (pages: Page[]) => pages.some((p) => p.kind === "official" && !otherProduct(p) && GATE.test(p.text));
 
-/** Those sentences, so the writer cannot miss them. */
-export function gateLines(pages: Page[]) {
+/** Official sentences a small model tends to overlook. */
+function official(pages: Page[], want: (quote: string) => boolean) {
   const out: { source: string; quote: string }[] = [];
   for (const p of pages as Loaded[]) {
-    if (p.kind !== "official" || otherProduct(p)) continue;
+    if (p.kind !== "official" || otherProduct(p) || /\bmcp\b/i.test(words(p))) continue;
     let n = 0;
-    for (const raw of p.text.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[*`]+/g, "").split(/(?<=[.!?])\s+|\n+/)) {
-      const quote = raw.replace(/^[\s#>|*-]+/, "").trim(), len = quote.split(/\s+/).length;
-      if (len >= 7 && len <= 45 && n < 2 && GATE.test(quote)) { out.push({ source: p.id, quote }); n++; }
+    for (const raw of p.text.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[*`]+/g, "").split(/(?<=[.!?])\s+|\n{2,}|\n(?=[#>|*-])/)) {
+      const quote = raw.replace(/^[\s#>|*-]+/, "").replace(/\s+/g, " ").trim(), len = quote.split(" ").length;
+      if (len >= 7 && len <= 50 && n < 2 && want(quote)) { out.push({ source: p.id, quote }); n++; }
     }
   }
   return out.slice(0, 6);
 }
+export const gateLines = (pages: Page[]) => official(pages, (q) => GATE.test(q));
+/** What the docs say must be true before other people can connect, such as Airtable's privacy policy rule. */
+export const shareLines = (pages: Page[]) => official(pages, (q) => /\b(other|external) (users?|customers?|accounts?|companies)\b/i.test(q) && /\b(authori[sz]e|connect|install)\b/i.test(q) && /\b(oauth|integration|app|application|client)\b/i.test(q) && !GATE.test(q));
 
 /** "None" next to a limit on unreviewed apps is a contradiction, so show the choice instead. */
 const CAPPED = /\b(uncertified|unlisted|unapproved|unverified|unreviewed|non-?marketplace)\b[^.]{0,80}\b(apps?|integrations?|clients?)\b/i;
 const OTHERS = /\b(other|any|all|external|unlimited|multiple|every)\s+(?:number of\s+)?(?:\w+\s+)?(users?|customers?|accounts?|people|workspaces?|organi[sz]ations?|compan(?:y|ies))\b/i;
 const FREE = /\b(no|without|not? (?:need|require)\w*|never)\b[^.]{0,40}\b(approval|review|verification)\b/i;
 /** "No wait" is the answer a developer will plan around, so it needs a checked quote about other customers. Your own account connecting proves nothing. */
-export function doubtNoWait(draft: Draft, app: string): LogEntry[] {
+export function doubtNoWait(draft: Draft, app: string, share: { source: string; quote: string }[] = []): LogEntry[] {
   const b = draft.beforeApproval, said = `${b.text} ${b.evidence.map((e) => e.quote).join(" ")}`;
   if (draft.wait.kind !== "none") return [];
   if (CAPPED.test(said) && /\b(limit\w*|maximum|up to|only|cap(ped)?)\b/i.test(said)) {
@@ -48,10 +51,15 @@ export function doubtNoWait(draft: Draft, app: string): LogEntry[] {
   }
   // A client ID that is just your own hosted file leaves nothing to review.
   if (draft.automation.route === "cimd" || b.evidence.some((e) => OTHERS.test(e.quote) || FREE.test(e.quote))) return [];
+  if (share.length) {
+    const was = b.text;
+    draft.beforeApproval = { text: `The docs name no review. They say: "${share[0].quote.replace(/[.\s]+$/, "")}."`, evidence: [share[0]] };
+    return [{ kind: "corrected", before: was, after: draft.beforeApproval.text, why: "The first version had no quote about other customers. The docs did." }];
+  }
   draft.wait.kind = "unknown";
   const sure = /\b(no|without|zero|instant\w*|not? requir\w*)\b[^.]{0,40}\b(review|approval|wait\w*)\b/i;
   draft.difficulty.reasons = draft.difficulty.reasons.filter((r) => !sure.test(r));
-  if (sure.test(draft.headline)) draft.headline = `You can create a ${app} OAuth app yourself. We could not confirm whether ${app} reviews it before other customers connect.`;
+  if (sure.test(draft.headline)) draft.headline = `You can create an OAuth app for ${app} yourself. We could not confirm whether ${app} reviews it before other customers connect.`;
   if (!b.evidence.length && sure.test(b.text)) b.text = "We could not confirm what works before approval, or whether approval is needed at all.";
   if (!draft.unknowns.some((u) => /other customers/.test(u.question))) draft.unknowns = [{ question: `Does ${app} review an OAuth app before other customers can connect?`, howToFindOut: "We found no page that says either way. Connect an account from a second company early to find out." }, ...draft.unknowns].slice(0, 5);
   return [{ kind: "corrected", before: "No approval wait.", after: "Unclear.", why: "No quote says that other customers can connect without a review." }];

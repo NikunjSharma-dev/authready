@@ -7,7 +7,7 @@ import { ask, modelName } from "./llm";
 import { readPage, search, type Hit } from "./net";
 import { needsPerson } from "./owners";
 import { brandHosts, buildMeta, liveRoute, mainServer, sharedWithMcp } from "./protocol";
-import { doubtNoWait, gateLines, keepOAuthReview, otherProduct } from "./review";
+import { doubtNoWait, gateLines, shareLines, keepOAuthReview, otherProduct } from "./review";
 import { draftSchema, type Guide, type Label, type LogEntry, type RunEvent } from "./schema";
 import { slugify } from "./store";
 import { daysIn, quotesProvider, reportDate } from "./wait";
@@ -221,7 +221,7 @@ Links seen but not read:\n${uniq.filter((h) => !seen.has(h.url.split("#")[0].rep
   step("write", "Writing the guide");
   const composio = composioStatus(n);
   const leads = shortcuts(sources);
-  const gates = gateLines(sources);
+  const gates = gateLines(sources), share = shareLines(sources);
   // Metadata alone is a hint. It decides the route only if the docs agree, or describe no console app at all.
   const proven = advertised && (leads.some((l) => l.route === advertised) || !docsUseConsole(sources)) ? advertised : null;
   const hint = proven ? null : advertised;
@@ -249,7 +249,7 @@ Rules:
 ${RULES}`,
     prompt: `App: ${n} (${app.domain}): ${app.about}. Today: ${today()}.
 ${proven ? `Proven by live check ${provenBy}: ${proven === "cimd" ? "the main API accepts a hosted client metadata URL as client_id (CIMD), so no console registration is needed. Write the create step as hosting that JSON file and name its fields" : "the main API advertises dynamic client registration. Write the create step as sending that request, and say the server may still refuse it"}. All steps must follow this one route from start to finish. Do not add steps that create an app or copy a secret in the console.${shared ? " The MCP server uses the same login server, so name the console app as the fallback in one gotcha." : ""}\n` : ""}${hint ? `Live check ${provenBy} shows that the login server also advertises ${hint === "cimd" ? "client ID metadata documents" : "dynamic client registration"}, but the docs tell developers to register an app. Follow the docs in every step. Never say that registration is not needed. We add a note about the shortcut ourselves.\n` : ""}Questions research could not answer: ${plan?.missing.join("; ") || "none noted"}
-${leads.length ? `Official sentences about creating an app without the console form. Use them for automation if they fit:\n${leads.map((l) => `- ${l.source}: ${l.quote}`).join("\n")}\n` : ""}${gates.length ? `Official sentences that may limit an app before it is reviewed, listed or certified. If one limits how many customers can connect, or how fast, say so in beforeApproval and do not use wait.kind "none":\n${gates.map((l) => `- ${l.source}: ${l.quote}`).join("\n")}\n` : ""}\n${pack(8000)}`,
+${leads.length ? `Official sentences about creating an app without the console form. Use them for automation if they fit:\n${leads.map((l) => `- ${l.source}: ${l.quote}`).join("\n")}\n` : ""}${gates.length ? `Official sentences that may limit an app before it is reviewed, listed or certified. If one limits how many customers can connect, or how fast, say so in beforeApproval and do not use wait.kind "none":\n${gates.map((l) => `- ${l.source}: ${l.quote}`).join("\n")}\n` : ""}${share.length ? `Official sentences about when other people can connect. Quote the one that applies in beforeApproval:\n${share.map((l) => `- ${l.source}: ${l.quote}`).join("\n")}\n` : ""}\n${pack(8000)}`,
   });
   emit({ t: "partial", draft });
   step("write", "Draft written", "done");
@@ -383,7 +383,7 @@ ${leads.length ? `Official sentences about creating an app without the console f
       ? { text: `${n}'s docs have you register the app in its console, so plan on that. Its login server also advertises that it accepts a hosted client metadata URL as the client ID, which could skip the console. We have not tested that.`, evidence: [{ source: provenBy!, quote: CIMD_LINE }] }
       : { text: `${n}'s docs have you register the app in its console, so plan on that. Its login server also advertises client registration by request, which could skip the console. We have not tested that.`, evidence: [{ source: provenBy!, quote: dcrLine(meta.registrationEndpoint!) }] };
   }
-  checkLog.push(...doubtNoWait(draft, n));
+  checkLog.push(...doubtNoWait(draft, n, share));
   if (draft.wait.kind === "unknown" && !hits.length) draft.unknowns = [{ question: "Did we read enough?", howToFindOut: "Search was busy during this run, so few pages were read. Research it again later." }, ...draft.unknowns].slice(0, 5);
   auto.starterScopes = auto.starterScopes.filter((x) => sources.some((y) => y.text.includes(x))).slice(0, 5);
   // Small models sometimes paste the evidence instead of an instruction, or cite a standard nobody named.

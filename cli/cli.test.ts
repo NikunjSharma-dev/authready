@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { toContract } from "../lib/format";
 import { splitScopes } from "../lib/prepare";
 import type { Guide } from "../lib/schema";
-import { fromContract, search } from "./api";
+import { fromContract, newer, search } from "./api";
 import { banner } from "./art";
 import { items } from "./prep";
 import { clean, clip, plain, size, wrap } from "./term";
@@ -74,4 +74,7 @@ test("every walk screen fits the window, however small", () => {
       }
     });
   } finally { process.stdout.rows = rows; }
+});
+test("an older copy knows it is old", () => {
+  assert.deepEqual([newer("0.3.0", "0.2.9"), newer("0.10.0", "0.9.0"), newer("0.3.0", "0.3.0"), newer("0.2.0", "0.3.0")], [true, true, false, false]);
 });

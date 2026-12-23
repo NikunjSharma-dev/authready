@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Loaded } from "./evidence";
 import { docsUseConsole } from "./leads";
-import { doubtNoWait, gateLines, keepOAuthReview, listingIsGate, otherProduct } from "./review";
+import { doubtNoWait, gateLines, keepOAuthReview, listingIsGate, otherProduct, shareLines } from "./review";
 import type { Draft } from "./schema";
 
 const page = (id: string, title: string, url: string, text = "", kind: Loaded["kind"] = "official"): Loaded => ({ id, title, url, text, kind, fetchedAt: "2026-12-23" });
@@ -79,4 +79,14 @@ test("a real submission step survives a mention of the listing, as on Zoom", () 
   d.steps[1].detail = "Complete the app listing and submit it.";
   assert.equal(keepOAuthReview(d, [page("S1", "Create an OAuth app", "https://developers.zoom.us/docs/integrations/create")], "Zoom").length, 0);
   assert.equal(d.steps.length, 2);
+});
+test("the sentence that lets other users connect is found, as on Airtable", () => {
+  const text = "Most properties are optional, but note that the Privacy policy URL and Terms of service URL must be provided before sharing your\nOAuth integration with other users - if you have not provided them, other users will not be able to authorize your integration.\n\nAll of these fields are visible.";
+  const share = shareLines([page("S1", "OAuth integrations", "https://airtable.com/developers/web/guides/oauth-integrations.md", text)]);
+  assert.equal(share.length, 1);
+  const g = { headline: "x", difficulty: { launch: 1, reasons: [] }, wait: { kind: "none" }, automation: { route: "console_only" }, beforeApproval: { text: "No review.", evidence: [] }, unknowns: [] } as unknown as Draft;
+  assert.equal(doubtNoWait(g, "Airtable", share).length, 1);
+  assert.equal(g.wait.kind, "none");
+  assert.deepEqual(g.beforeApproval.evidence, share);
+  assert.equal(shareLines([page("S1", "Apps", "https://x.dev/a", "Other users cannot install your app until it has been approved by our team.")]).length, 0);
 });

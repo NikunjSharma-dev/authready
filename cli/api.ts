@@ -88,3 +88,9 @@ export function search(q: string, max: number): Hit[] {
     .sort((a, b) => rank(a[0], a[1]) - rank(b[0], b[1]) || a[0].length - b[0].length).slice(0, max)
     .map(([name, toolkit, m]) => ({ name, toolkit, auth: m ? "managed" : "own" }));
 }
+
+/** npx keeps the first copy it downloads for a URL, so an old version has to say that it is old. */
+export const newer = (a: string, b: string) => { const x = a.split(".").map(Number), y = b.split(".").map(Number), i = x.findIndex((n, k) => n !== y[k]); return i >= 0 && x[i] > y[i]; };
+export async function update(mine: string) {
+  try { const { version } = await (await call("/cli.json", {}, 1500)).json(); return /^\d+\.\d+\.\d+$/.test(version) && newer(version, mine) ? (version as string) : null; } catch { return null; }
+}

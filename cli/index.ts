@@ -8,7 +8,7 @@ import { composioLine } from "../lib/format";
 import { redirectProblem, splitScopes } from "../lib/prepare";
 import { redact } from "../lib/redact";
 import type { Guide } from "../lib/schema";
-import { BASE, bySlug, Fail, fromContract, markdown, research, saved, search, unstick, type Contract } from "./api";
+import { BASE, bySlug, Fail, fromContract, markdown, research, saved, search, unstick, update, type Contract } from "./api";
 import { ask, intro, menu, progress } from "./home";
 import { items } from "./prep";
 import { skill } from "./skill";
@@ -133,7 +133,10 @@ function open(link: string) {
 }
 
 async function home() {
+  const late = update(pkg.version);
   await intro();
+  const v = await late;
+  if (v) print(["", `  ${amber(`Version ${v} is out.`)} ${dim(`Get it with: ${viaNpx ? `npx -y "${BASE}/cli.tgz?v=${v}"` : `npm i -g ${BASE}/cli.tgz`}`)}`]);
   for (;;) {
     const q = await ask();
     if (!q) return;

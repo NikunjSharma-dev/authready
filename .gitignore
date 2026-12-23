@@ -46,3 +46,4 @@ next-env.d.ts
 # CLI build
 /cli/dist
 /public/cli.tgz
+/public/cli.json
