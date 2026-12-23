@@ -8,6 +8,7 @@ import { fromContract, search } from "./api";
 import { banner } from "./art";
 import { items } from "./prep";
 import { clean, clip, plain, size, wrap } from "./term";
+import { frame, itemPages, sectionPages, step, stepPages } from "./walk";
 import { brief, details, next, overview, stepList } from "./view";
 
 const guides = readdirSync("data/guides").map((f) => JSON.parse(readFileSync(`data/guides/${f}`, "utf8")) as Guide);
@@ -46,4 +47,31 @@ test("the JSON a guide publishes is enough to build every item and the short sum
     assert.ok(all.find((x) => x.id === "ts")!.text.includes("https://a.dev/cb"));
     assert.ok(!all.some((x) => /undefined|\[object/.test(x.text)) && !/undefined|\[object/.test(brief(g) + next(g).join("")));
   }
+});
+test("a walk moves with Enter, numbers and arrows, and ticks steps", () => {
+  const g = fromContract(toContract(guides[0])), pages = stepPages(g), s = { at: 0, top: 0, done: new Set<string>(), note: "" };
+  const press = (name: string, ch = "") => step(pages, s, { name }, ch, true);
+  press("return", "\r"); assert.deepEqual([s.at, s.done.size], [1, 1]);
+  press("4", "4"); assert.deepEqual([s.at, s.done.size], [3, 1]);
+  press("left"); assert.equal(s.at, 2);
+  press("9", "9"); assert.equal(s.at, pages.length >= 9 ? 8 : 2);
+  s.at = pages.length - 1;
+  press("right"); assert.equal(s.at, pages.length - 1);
+  assert.equal(press("return", "\r"), true);
+  assert.equal(press("escape"), true);
+});
+test("every walk screen fits the window, however small", () => {
+  const rows = process.stdout.rows;
+  try {
+    for (const [w, h] of [[44, 24], [80, 24], [118, 40]]) at(w, () => {
+      process.stdout.rows = h;
+      for (const raw of guides) {
+        const g = fromContract(toContract(raw)), all = items(g, { name: "A", redirect: "https://a.dev/cb", scopes: [] }, false);
+        for (const pages of [stepPages(g), sectionPages(g), itemPages(g, all)]) pages.forEach((_, n) => {
+          const lines = frame(g.app.name, "Step", pages, { at: n, top: 999, done: new Set([pages[0].title]), note: "Copied." }, true);
+          assert.ok(lines.length < h, `${g.slug} ${w}x${h} page ${n + 1}: ${lines.length} rows`);
+        });
+      }
+    });
+  } finally { process.stdout.rows = rows; }
 });

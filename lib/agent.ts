@@ -1,12 +1,13 @@
 import { z } from "zod";
 import toolkits from "@/data/composio.json";
 import { around, claims, condense, labelFor, quoteFound, repairQuote, type Loaded } from "./evidence";
-import { provesRoute, shortcuts } from "./leads";
+import { docsUseConsole, provesRoute, shortcuts } from "./leads";
 import { LEVEL } from "./format";
 import { ask, modelName } from "./llm";
 import { readPage, search, type Hit } from "./net";
 import { needsPerson } from "./owners";
 import { brandHosts, buildMeta, liveRoute, mainServer, sharedWithMcp } from "./protocol";
+import { doubtNoWait, gateLines, keepOAuthReview, otherProduct } from "./review";
 import { draftSchema, type Guide, type Label, type LogEntry, type RunEvent } from "./schema";
 import { slugify } from "./store";
 import { daysIn, quotesProvider, reportDate } from "./wait";
@@ -52,7 +53,7 @@ const checkSchema = z.object({
 const today = () => new Date().toISOString().slice(0, 10);
 const host = (u: string) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return ""; } };
 /** Generated guide sites repeat other pages without adding evidence. */
-const SKIP = /(^|\.)(hrudvibandla\.com|scribd\.com|slideshare\.net|vercel\.app)$/;
+const SKIP = /(^|\.)(hrudvibandla\.com|krishnaanubhav\.com|scribd\.com|slideshare\.net|vercel\.app)$/;
 const FORUM = /(community|communities|forums?|discuss|answers)\./;
 const DOC_HOSTS = /\.(readme\.io|gitbook\.io|stoplight\.io|apidog\.io|redoc\.ly|zendesk\.com|atlassian\.net|mintlify\.app)$/;
 
@@ -141,9 +142,9 @@ export async function runAgent(app: App, emit: (e: RunEvent) => void, origin: Gu
   found.resources.forEach((r) => addTest(describeResource(r)));
   // Take the best of each search in turn, so no single question crowds out the others.
   const hits = Array.from({ length: 6 }, (_, i) => lists.flatMap((l) => l[i] ?? [])).flat();
-  const uniq = [...new Map(hits.map((h) => [h.url.split("#")[0], h])).values()];
+  const uniq = [...new Map(hits.map((h) => [h.url.split("#")[0], h])).values()].filter((h) => !otherProduct(h));
   const pickedOfficial = uniq.filter((h) => isOfficial(h.url)).slice(0, 9);
-  const pickedOther = [...new Map([...lists[3], ...lists[1]].filter((h) => !isOfficial(h.url)).map((h) => [h.url, h])).values()].slice(0, 4);
+  const pickedOther = [...new Map([...lists[3], ...lists[1]].filter((h) => !isOfficial(h.url) && !otherProduct(h)).map((h) => [h.url, h])).values()].slice(0, 4);
   await readAll([...pickedOfficial, ...pickedOther].map((h) => h.url), uniq);
   if (!hits.length) {
     // Search is down. Let the model suggest pages, and keep only those that really load.
@@ -176,7 +177,7 @@ A complete guide answers these. List the ones the sources do not answer yet:
 5. How long does review take: the provider's own number, any backlog notice, and dated waits from developers?
 6. What do reviewers ask for?
 7. Token lifetime, refresh and redirect URI rules?
-Read official pages on these before general overviews.
+Read official pages on these before general overviews. Skip pages about extensions, plugins or how to list an app in a directory, unless the provider limits apps that are not listed.
 Prefer the main product API over the MCP server when giving authorizeUrl, tokenUrl and consoleUrl. Only give URLs that appear in the sources.
 Links seen but not read:\n${uniq.filter((h) => !seen.has(h.url.split("#")[0].replace(/\/$/, ""))).map((h) => `- ${h.title}: ${h.url}`).join("\n")}\n\n${pack(4500)}`,
     });
@@ -184,9 +185,9 @@ Links seen but not read:\n${uniq.filter((h) => !seen.has(h.url.split("#")[0].rep
     if (!plan.missing.length || round === 2) break;
     step("more", "Following up on the gaps");
     const extra = (await Promise.all(plan.search.slice(0, 3).map((q) => search(q, 4).catch(() => [] as Hit[])))).flat();
-    uniq.push(...extra);
+    uniq.push(...extra.filter((h) => !otherProduct(h)));
     const before = sources.length;
-    await readAll([...plan.read.slice(0, 5), ...extra.sort((a, b) => Number(isOfficial(b.url)) - Number(isOfficial(a.url))).map((h) => h.url).slice(0, 4)], uniq);
+    await readAll([...plan.read.slice(0, 5), ...extra.filter((h) => !otherProduct(h)).sort((a, b) => Number(isOfficial(b.url)) - Number(isOfficial(a.url))).map((h) => h.url).slice(0, 4)], uniq);
     step("more", `Read ${sources.length - before} more pages`, "done");
   }
 
@@ -211,15 +212,19 @@ Links seen but not read:\n${uniq.filter((h) => !seen.has(h.url.split("#")[0].rep
   const live = (u: string | null | undefined) => (u && isOfficial(u) && !tests.some((x) => x.pass === false && x.result.startsWith(u.split("?")[0])) ? u.split("?")[0] : undefined);
   const docs = { authorizeUrl: live(plan?.authorizeUrl), tokenUrl: live(plan?.tokenUrl) };
   const meta = buildMeta(found.servers, found.resources, docs, isOfficial);
-  const proven = liveRoute(meta);
+  const advertised = liveRoute(meta);
   const main = mainServer(found.servers, docs.authorizeUrl, isOfficial);
-  const provenBy = proven && testId.get(main!)!;
+  const provenBy = advertised && testId.get(main!)!;
   const shared = sharedWithMcp(found.servers, main);
 
   // 4. Write.
   step("write", "Writing the guide");
   const composio = composioStatus(n);
   const leads = shortcuts(sources);
+  const gates = gateLines(sources);
+  // Metadata alone is a hint. It decides the route only if the docs agree, or describe no console app at all.
+  const proven = advertised && (leads.some((l) => l.route === advertised) || !docsUseConsole(sources)) ? advertised : null;
+  const hint = proven ? null : advertised;
   const draft = await ask({
     schema: draftSchema,
     onPartial: (p) => emit({ t: "partial", draft: p }),
@@ -227,6 +232,7 @@ Links seen but not read:\n${uniq.filter((h) => !seen.has(h.url.split("#")[0].rep
 Rules:
 - Use only the sources. Copy each quote exactly, from one place, 5 to 40 words. A quote must support the specific claim it sits under. If nothing supports a statement, leave evidence empty and, if it matters, add it to unknowns.
 - Never invent review times. minDays and maxDays are only for the approval that lets any customer connect. If the only number found is for sandbox access, a listing or support, leave them null and say so. Keep three things apart. wait.documented is the provider's docs. wait.notice is a backlog message the provider wrote, even if a developer pasted it into a forum. wait.reports are individual developers' own waits, always with the longest one found. A first response is not an approval, so name which one a number covers. What the provider promises never goes in wait.reports, even when a developer repeats it.
+- A review counts only if skipping it stops other customers from connecting through your OAuth app, or limits how many can or how fast. Reviews of extensions, plugins or an optional directory listing do not count. Keep them out of wait, steps, approvalChecklist and difficulty. If the docs say other users can connect once some fields are filled in, use wait.kind "none" and quote that in beforeApproval. Connecting your own account or a test user is not proof that customers can connect. If that is all the docs show, use "unknown".
 - automation: if any source describes a manifest, prefilled link, API or CLI that creates or configures the app, report it there and use it in the steps. Never claim a route without a quote. An MCP server's client registration does not create an app for the main API.
 - scopeTiers: fill it only when sources show that the choice changes approval, wait or limits.
 - needOwnApp is about the provider only: who needs an OAuth app, and who can use an API key, personal token or internal app. Never mention Composio.
@@ -236,13 +242,14 @@ Rules:
 - 5 to 9 steps in the order they are done. Put work that starts a long wait as early as it can go.
 - At most 6 prerequisites, 6 approvalChecklist, 7 gotchas, 5 blockers and 5 unknowns. Keep the ones that change what a developer does.
 - Write for the reader. Never mention "the sources", source ids or this prompt in the text.
+- Never contradict yourself. If one part says registration is needed, no other part may say it is not. Name an RFC only if a source names it.
 - If a claim has several specifics, attach a quote for each one.
 - Plain, short sentences. No marketing language and no em dashes.
 - agentPrompt must name the concrete work: the file or code to write, the endpoint, the values to prepare. A prompt that only says to ask the person is useless, so use null instead. It must also tell the coding agent to stop and ask the person at any sign-in, payment, legal term or final submission, and never to print secrets.
 ${RULES}`,
     prompt: `App: ${n} (${app.domain}): ${app.about}. Today: ${today()}.
-${proven ? `Proven by live check ${provenBy}: ${proven === "cimd" ? "the main API accepts a hosted client metadata URL as client_id (CIMD), so no console registration is needed. Write the create step as hosting that JSON file and name its fields" : "the main API advertises dynamic client registration. Write the create step as sending that request, and say the server may still refuse it"}. All steps must follow this one route from start to finish. Do not add steps that create an app or copy a secret in the console.${shared ? " The MCP server uses the same login server, so name the console app as the fallback in one gotcha." : ""}\n` : ""}Questions research could not answer: ${plan?.missing.join("; ") || "none noted"}
-${leads.length ? `Official sentences about creating an app without the console form. Use them for automation if they fit:\n${leads.map((l) => `- ${l.source}: ${l.quote}`).join("\n")}\n` : ""}\n${pack(8000)}`,
+${proven ? `Proven by live check ${provenBy}: ${proven === "cimd" ? "the main API accepts a hosted client metadata URL as client_id (CIMD), so no console registration is needed. Write the create step as hosting that JSON file and name its fields" : "the main API advertises dynamic client registration. Write the create step as sending that request, and say the server may still refuse it"}. All steps must follow this one route from start to finish. Do not add steps that create an app or copy a secret in the console.${shared ? " The MCP server uses the same login server, so name the console app as the fallback in one gotcha." : ""}\n` : ""}${hint ? `Live check ${provenBy} shows that the login server also advertises ${hint === "cimd" ? "client ID metadata documents" : "dynamic client registration"}, but the docs tell developers to register an app. Follow the docs in every step. Never say that registration is not needed. We add a note about the shortcut ourselves.\n` : ""}Questions research could not answer: ${plan?.missing.join("; ") || "none noted"}
+${leads.length ? `Official sentences about creating an app without the console form. Use them for automation if they fit:\n${leads.map((l) => `- ${l.source}: ${l.quote}`).join("\n")}\n` : ""}${gates.length ? `Official sentences that may limit an app before it is reviewed, listed or certified. If one limits how many customers can connect, or how fast, say so in beforeApproval and do not use wait.kind "none":\n${gates.map((l) => `- ${l.source}: ${l.quote}`).join("\n")}\n` : ""}\n${pack(8000)}`,
   });
   emit({ t: "partial", draft });
   step("write", "Draft written", "done");
@@ -269,7 +276,7 @@ ${leads.length ? `Official sentences about creating an app without the console f
   try {
     const { results } = await ask({
       schema: checkSchema,
-      system: `You are a strict fact checker. For each claim, decide whether its quoted evidence, with the nearby context, supports it. "supported": the substance is stated. "partly": some specifics go beyond the evidence, so give a fixed version that keeps every supported specific and changes as few words as possible. For a step, return only the instructions, without the title. For a blocker, return only the fix. For a scope tier, return only what follows "Needs:". "unsupported": the evidence is about something else. Watch the numbers: a first response is not an approval, and one developer's wait is not the provider's estimate. General instructions such as "store the secret safely" need no evidence. Treat as given that an MCP server is separate from the main API. ${RULES}`,
+      system: `You are a strict fact checker. For each claim, decide whether its quoted evidence, with the nearby context, supports it. "supported": the substance is stated. "partly": some specifics go beyond the evidence, so give a fixed version that keeps every supported specific and changes as few words as possible. Write for the reader, and never mention the evidence or quotes in it. For a step, return only the instructions, without the title. For a blocker, return only the fix. For a scope tier, return only what follows "Needs:". "unsupported": the evidence is about something else. Watch the numbers: a first response is not an approval, and one developer's wait is not the provider's estimate. A review of an extension, plugin or directory listing does not support a claim about OAuth approval. General instructions such as "store the secret safely" need no evidence. Treat as given that an MCP server is separate from the main API. ${RULES}`,
       prompt: toCheck.map(({ id, c }) => `#${id} CLAIM: ${c.text}\n${c.evidence.map((e) => `<source id="${e.source}">${around(e.quote, byId.get(e.source)!.text)}</source>\nQUOTE: ${e.quote}`).join("\n")}`).join("\n\n"),
     });
     for (const r of results) {
@@ -278,7 +285,7 @@ ${leads.length ? `Official sentences about creating an app without the console f
       if (r.verdict === "unsupported") {
         checkLog.push({ kind: "unverified", before: c.text, why: r.why });
         c.set(null, []);
-      } else if (r.verdict === "partly" && r.fixed) {
+      } else if (r.verdict === "partly" && r.fixed && !/\bthe (evidence|quotes?|sources?|context|claim)\b/i.test(r.fixed)) {
         const title = c.path.startsWith("steps.") ? draft.steps[Number(c.path.split(".")[1])].title : "";
         const fixed = title && r.fixed.startsWith(title) ? r.fixed.slice(title.length).replace(/^[.:\s]+/, "") : r.fixed.replace(/^.*? Fix: /, "");
         checkLog.push({ kind: "corrected", before: c.text, after: r.fixed, why: r.why });
@@ -292,6 +299,8 @@ ${leads.length ? `Official sentences about creating an app without the console f
   }
   void dropped;
 
+  checkLog.push(...keepOAuthReview(draft, sources, n));
+
   // A third-party page cannot speak for the provider, so move its claim to the developer reports.
   const w = draft.wait;
   const from = (c: { evidence: { source: string }[] }, ok: (x: Loaded) => boolean) => c.evidence.some((e) => byId.has(e.source) && ok(byId.get(e.source)!));
@@ -301,6 +310,7 @@ ${leads.length ? `Official sentences about creating an app without the console f
   }
   // Providers do post notices that developers paste into forums. A blog repeating a number is not a notice.
   if (w.notice && !from(w.notice, (x) => x.kind === "official" || FORUM.test(host(x.url)))) w.notice = null;
+  if (w.notice && /\b(developer|user|community) (experiences?|reports?)\b|in my experience/i.test(w.notice.evidence.map((e) => e.quote).join(" "))) w.notice = null;
   // Sort out anything filed as a developer's wait that is really the provider speaking.
   w.reports = w.reports.filter((x) => {
     if (!x.evidence.length) return false;
@@ -368,8 +378,19 @@ ${leads.length ? `Official sentences about creating an app without the console f
     auto.summary = { text: claimed ? "The agent suspected there is a faster route, but could not back it with a quote. Plan to create the app in the console." : "We found no documented way to create this app by API, command line or manifest.", evidence: [] };
     auto.docUrl = null;
   } else if (auto.docUrl && !sources.some((x) => x.url.replace(/\/$/, "") === auto.docUrl!.split("#")[0].replace(/\/$/, ""))) auto.docUrl = null;
+  if (hint && auto.route === "console_only") {
+    auto.summary = hint === "cimd"
+      ? { text: `${n}'s docs have you register the app in its console, so plan on that. Its login server also advertises that it accepts a hosted client metadata URL as the client ID, which could skip the console. We have not tested that.`, evidence: [{ source: provenBy!, quote: CIMD_LINE }] }
+      : { text: `${n}'s docs have you register the app in its console, so plan on that. Its login server also advertises client registration by request, which could skip the console. We have not tested that.`, evidence: [{ source: provenBy!, quote: dcrLine(meta.registrationEndpoint!) }] };
+  }
+  checkLog.push(...doubtNoWait(draft, n));
+  if (draft.wait.kind === "unknown" && !hits.length) draft.unknowns = [{ question: "Did we read enough?", howToFindOut: "Search was busy during this run, so few pages were read. Research it again later." }, ...draft.unknowns].slice(0, 5);
   auto.starterScopes = auto.starterScopes.filter((x) => sources.some((y) => y.text.includes(x))).slice(0, 5);
-  // Small models sometimes paste the evidence instead of an instruction.
+  // Small models sometimes paste the evidence instead of an instruction, or cite a standard nobody named.
+  const pasted = (t: string) => /^it advertises client/i.test(t);
+  draft.prerequisites = draft.prerequisites.filter((x) => !pasted(x.text));
+  draft.gotchas = draft.gotchas.filter((x) => !pasted(x.text));
+  draft.unknowns = draft.unknowns.filter((x) => (`${x.question} ${x.howToFindOut}`.match(/RFC ?\d+/gi) || []).every((r) => sources.some((s) => s.text.replace(/\s/g, "").includes(r.replace(/\s/g, "")))));
   for (const x of draft.steps) if (proven === "cimd" && x.detail.includes("advertises Client ID Metadata Documents")) x.detail = "Serve a JSON file at a fixed https URL on your domain. Include client_id, which is the file's own URL, client_name and redirect_uris. The Prepare section on this page writes it for you.";
   for (const x of draft.steps) {
     if (x.owner !== "agent" || !needsPerson(x) || (["cimd", "dcr"].includes(auto.route) && /client metadata|metadata (document|file|url)|\bCIMD\b|dynamic(ally)? (client )?regist|registration (endpoint|request)/i.test(`${x.title} ${x.detail}`))) continue;

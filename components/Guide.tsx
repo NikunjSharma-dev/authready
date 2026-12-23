@@ -108,7 +108,6 @@ export default function GuideView({ g, live = false, children }: { g: PartialGui
 
         {!!g.scopeTiers?.length && <section style={{ paddingBottom: 60 }}><h2>Your scopes decide the path</h2><ul className="tiers">{g.scopeTiers.map((t, i) => t?.tier && <li key={i}><h3>{t.tier}</h3><div><p className="soft">{t.lets}</p>{!!t.scopes?.length && <p style={{ marginTop: 8 }}>{t.scopes.map((x, j) => <code key={j}>{x}</code>)}</p>}</div><div>{t.needs}<Evidence g={g} path={`scopeTiers.${i}`} ev={t.evidence} /></div></li>)}</ul></section>}
 
-        {!live && <Prepare g={g as Guide} />}
         {!live && <Composio g={g as Guide} />}
 
         {!!steps.length && <section id="steps" style={{ paddingBottom: 48 }}>
@@ -127,13 +126,15 @@ export default function GuideView({ g, live = false, children }: { g: PartialGui
           </article>)}
         </section>}
 
+        {!live && <Prepare g={g as Guide} />}
+
         <div id="requirements" className="cols" style={{ paddingBottom: 60 }}>
           <Claims g={g} name="prerequisites" title="Have these ready" />
           <Claims g={g} name="approvalChecklist" title="What reviewers ask for" />
           <Claims g={g} name="gotchas" title="Watch out for" />
           {!!g.blockers?.length && <section><h2>If you get stuck</h2><ul className="list">{g.blockers.map((b, i) => b?.symptom && <li key={i}><b>{b.symptom}</b><br />{b.fix}<Evidence g={g} path={`blockers.${i}`} ev={b.evidence} /></li>)}</ul></section>}
           {!!g.unknowns?.length && <section><h2>What we could not confirm</h2><ul className="list">{g.unknowns.map((u, i) => u?.question && <li key={i}><b>{u.question}</b><br />{u.howToFindOut}</li>)}</ul></section>}
-          {!!g.tests?.length && <section><h2>What the agent tested</h2><p className="soft small" style={{ marginBottom: 12 }}>Requests to public endpoints only. It did not sign in, create an account or submit anything.</p><ul className="list">{g.tests.map((t, i) => <li key={i}><b>{t?.name}</b><br />{t?.result}</li>)}</ul></section>}
+          {!!g.tests?.length && <section><details className="more"><summary><h2>What the agent tested ({g.tests.length})</h2></summary><p className="soft small" style={{ marginBlock: 12 }}>Requests to public endpoints only. It did not sign in, create an account or submit anything.</p><ul className="list">{g.tests.map((t, i) => <li key={i}><b>{t?.name}</b><br />{t?.result}</li>)}</ul></details></section>}
         </div>
       </div>
     </>

@@ -38,10 +38,9 @@ export default function Composio({ g }: { g: Guide }) {
       <h2>{managed ? waits ? <>Ship today. <em>Switch when you&apos;re approved.</em></> : <>Ship today. <em>Switch when you want your own name.</em></> : <>App ready? <em>Plug it into Composio.</em></>}</h2>
       <p className="lead">{managed ? `Composio already runs a shared ${g.app.name} app. ${waits ? "Let users connect through it now, and take your own app through review in the background." : "Use it from day one, and move to your own app when you need other scopes, your own name or your own rate limits."}` : `Composio has the ${g.app.name} tools but no shared OAuth app, so users can connect only once yours exists. Composio then runs the sign-in, stores the tokens and refreshes them.`}</p>
       <Lanes managed={managed} work={mins(g.handsOn.minMinutes, g.handsOn.maxMinutes)} wait={/^\D*\d/.test(wait) ? `${wait} of review` : g.wait.kind === "partner" ? "Partner approval, time not published" : "Review, time not published"} waits={waits} />
-      <div className="split">
+      <div className="val meet"><div><span className="soft">Callback URL to register with {g.app.name}</span><br /><code>{redirect}</code></div><Copy text={redirect} /></div>
+      <details className="more"><summary>Code and notes for connecting it</summary><div className="split">
         <div>
-          <h3>Where the two sides meet</h3>
-          <div className="val"><div><span className="soft">Callback URL to register with {g.app.name}</span><br /><code>{redirect}</code></div><Copy text={redirect} /></div>
           <div className="val"><div><span className="soft">Toolkit</span><br /><code>{k.slug}</code></div><Copy text={k.slug} /></div>
           <ul className="list notes">{handoffNotes(g).map((n) => <li key={n}>{n}</li>)}</ul>
           <p className="links"><a href={LINKS.dashboard} target="_blank" rel="noreferrer">Create the auth config</a>{k.guide && <a href={k.guide} target="_blank" rel="noreferrer">Composio&apos;s {g.app.name} walkthrough</a>}<a href={k.page} target="_blank" rel="noreferrer">Toolkit docs</a>{managed && <a href={LINKS.move} target="_blank" rel="noreferrer">How to move users</a>}</p>
@@ -51,7 +50,7 @@ export default function Composio({ g }: { g: Guide }) {
           <pre key={out.id} tabIndex={0} aria-label={out.name}>{out.text}</pre>
           <p className="pane-foot">Follows <a href={LINKS.code} target="_blank" rel="noreferrer">Composio&apos;s docs</a>. We have not run it with a real app, and we never ask for your keys.</p>
         </div>
-      </div>
+      </div></details>
     </section>
   );
 }

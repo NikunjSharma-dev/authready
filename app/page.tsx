@@ -50,8 +50,8 @@ export default async function Home() {
         <Lanes managed work={mins(gmail.handsOn.minMinutes, gmail.handsOn.maxMinutes)} wait={`${waitText(gmail.wait)} of review`} waits />
         <p className="links"><span className="soft">Example: Gmail</span><Link href="/g/gmail#composio">See the Gmail plan</Link><a href={LINKS.catalogue} target="_blank" rel="noreferrer">Composio&apos;s list, read 23 Dec 2026</a></p>
       </section>}
-      {gmail && <Terminal g={gmail} />}
       {recent.length > 0 && <section className="band"><h2>Recently <em>researched live</em></h2><ul className="cards">{recent.map((g) => <li key={g.slug}><Link href={`/g/${g.slug}`} className="card"><h3>{g.app.name}</h3><p className="small">{mins(g.handsOn.minMinutes, g.handsOn.maxMinutes)} of work. {g.wait.kind === "none" ? "No approval wait." : `Wait: ${waitText(g.wait).toLowerCase()}.`} {LEVEL[g.difficulty.launch]} to launch.</p><p className="soft small">{g.headline}</p></Link></li>)}</ul></section>}
+      {gmail && <Terminal g={gmail} />}
     </main>
   );
 }

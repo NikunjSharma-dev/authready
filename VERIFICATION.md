@@ -36,6 +36,15 @@ Checks were done on 23 December 2026. Each guide also lists its own endpoint tes
 - "Research it again" showed an old copy of the guide. Fixed.
 - Bluesky was first reported as console only, because its login server is on `bsky.social` and the app is on `bsky.app`. The agent now also checks login hosts named on the pages it reads.
 
+## Reviews that are not OAuth approval
+
+A review of our own live guides found that Airtable showed a wait of 4 to 8 weeks. That number came from a forum thread about Marketplace extensions. [Airtable's OAuth page](https://airtable.com/developers/web/guides/oauth-integrations) says other users can connect once you add a privacy policy and terms of service URL, and mentions no review. The prompt already excluded directory listings, and the model ignored it.
+
+- Pages about extensions and plugins are no longer read, and code removes any wait, step or checklist item that rests on one.
+- A listing review still counts if the provider's docs limit apps without it.
+- The first fix went too far. Xero and FreshBooks then said "no wait" because you can connect your own account. That is no proof that customers can, so "no wait" now needs a checked quote about other customers. Otherwise the guide says "Unclear".
+- Typeform said both that no registration is needed and that you must register. Its login server advertises client metadata URLs, but [its docs](https://www.typeform.com/developers/get-started/applications/) describe a console app. Docs now win, and the shortcut is shown as untested.
+
 ## Live guides, before and after
 
 `scripts/eval.mts` scores the same six live guides (Zoom, Dropbox, Pipedrive, Notion, Google Drive, Xero).

@@ -24,6 +24,7 @@ For Composio we searched the text of all 99 guides for durations. None gives a r
 | Two callback URLs are in use. Current docs use `/api/v3/toolkits/auth/callback`; the Slack setup page still uses `/api/v1/auth-apps/add`. They must match exactly on both sides. | Every guide sets the URL explicitly in both places and explains why. |
 | 26 Google guides say to use a callback on your own domain if you will submit for verification. | Google guides use that URL and include the route that forwards to Composio. Choosing Composio's callback shows a warning. |
 | Creating an auth config changes nothing until a session gets its ID. | The code always includes the session step. |
+| Composio runs two shared Slack apps. Standard is approved by Slack, has higher rate limits and misses four message triggers. Legacy gets every trigger but is not approved and has lower limits. ([Source](https://docs.composio.dev/toolkits/managed-auth), read 23 Dec 2026.) | The Slack guide now shows this choice. |
 | Its guides cover the clicks well. | We link to Composio's own walkthrough instead of repeating it. |
 
 ## What we took from competitors

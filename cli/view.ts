@@ -73,30 +73,35 @@ export function overview(g: Guide, p = 1): string[] {
   const l = lanes(g, w, p);
   return ["", ...indent([...head, ...(l.length ? ["", ...l] : [])]), ""];
 }
+export function stepBody(g: Guide, i: number, airy = false) {
+  const s = g.steps[i], w = Math.min(io.width - 8, 92), who = `${tone[s.owner](OWNER[s.owner])}${s.minutes ? dim(`, about ${s.minutes} min`) : ""}`;
+  const gap = airy ? [""] : [];
+  return [who, ...gap, ...claim(g, s.detail, `steps.${i}`, w), ...(s.values.length ? gap : []), ...s.values.flatMap((v) => [grey(v.label), blue(v.value)])];
+}
 export function stepList(g: Guide) {
   const w = io.width - 4;
   return indent([...heading("Steps"), ...g.steps.flatMap((s, i) => {
-    const mark = `${tone[s.owner](String(i + 1).padStart(2))}  `, who = `${tone[s.owner](OWNER[s.owner])}${s.minutes ? dim(`, about ${s.minutes} min`) : ""}`;
-    return [...wrap(s.title, w - 4).map((t, n) => (n ? "    " : mark) + bold(t)), `    ${who}`, ...indent(claim(g, s.detail, `steps.${i}`, Math.min(w - 4, 92)), 4), ...s.values.flatMap((v) => [`    ${grey(v.label)}`, `    ${blue(v.value)}`]), ""];
+    const mark = `${tone[s.owner](String(i + 1).padStart(2))}  `;
+    return [...wrap(s.title, w - 4).map((t, n) => (n ? "    " : mark) + bold(t)), ...indent(stepBody(g, i), 4), ""];
   })]);
 }
-export function details(g: Guide) {
-  const w = Math.min(io.width - 4, 96), dot = `${grey("·")} `;
-  const list = (title: string, name: "prerequisites" | "approvalChecklist" | "gotchas") => (g[name].length ? [...heading(title), ...g[name].flatMap((c, i) => claim(g, c.text, `${name}.${i}`, w, dot))] : []);
-  const rows = waitRows(g.wait);
-  return indent([
-    ...heading("What works before approval"), ...claim(g, g.beforeApproval.text, "beforeApproval", w),
-    ...(rows.length ? [...heading("How long approval takes"), ...rows.flatMap((r) => claim(g, `${r.who}: ${r.c.text}`, r.path, w, dot)), ...wrap(waitNote(g), w).map(dim)] : []),
-    ...(g.scopeTiers.length ? [...heading("Your scopes decide the path"), ...g.scopeTiers.flatMap((t, i) => [bold(t.tier), ...wrap(t.lets, w), ...t.scopes.map((s) => blue(s)), ...claim(g, t.needs, `scopeTiers.${i}`, w), ""]).slice(0, -1)] : []),
-    ...list("Have these ready", "prerequisites"), ...list("What reviewers ask for", "approvalChecklist"), ...list("Watch out for", "gotchas"),
-    ...(g.blockers.length ? [...heading("If you get stuck"), ...g.blockers.flatMap((b, i) => [...wrap(b.symptom, w).map((l) => red(l)), ...claim(g, b.fix, `blockers.${i}`, w), ""]).slice(0, -1)] : []),
-    ...(g.unknowns.length ? [...heading("What we could not confirm"), ...g.unknowns.flatMap((u) => [...wrap(u.question, w - 2).map((l, i) => (i ? "  " : dot) + l), ...wrap(u.howToFindOut, w - 2).map((l) => `  ${dim(l)}`)])] : []),
-    "",
-  ]);
+/** Everything besides the steps, one topic each. */
+export function sections(g: Guide): { title: string; lines: string[] }[] {
+  const w = Math.min(io.width - 4, 96), dot = `${grey("·")} `, rows = waitRows(g.wait);
+  const list = (title: string, name: "prerequisites" | "approvalChecklist" | "gotchas") => ({ title, lines: g[name].flatMap((c, i) => claim(g, c.text, `${name}.${i}`, w, dot)) });
+  return [
+    { title: "What works before approval", lines: claim(g, g.beforeApproval.text, "beforeApproval", w) },
+    { title: "How long approval takes", lines: rows.length ? [...rows.flatMap((r) => claim(g, `${r.who}: ${r.c.text}`, r.path, w, dot)), ...(waitNote(g) ? wrap(waitNote(g), w).map(dim) : [])] : [] },
+    { title: "Your scopes decide the path", lines: g.scopeTiers.flatMap((t, i) => [...(i ? [""] : []), bold(t.tier), ...wrap(t.lets, w), ...t.scopes.map((s) => blue(s)), ...claim(g, t.needs, `scopeTiers.${i}`, w)]) },
+    list("Have these ready", "prerequisites"), list("What reviewers ask for", "approvalChecklist"), list("Watch out for", "gotchas"),
+    { title: "If you get stuck", lines: g.blockers.flatMap((b, i) => [...(i ? [""] : []), ...wrap(b.symptom, w).map((l) => red(l)), ...claim(g, b.fix, `blockers.${i}`, w)]) },
+    { title: "What we could not confirm", lines: g.unknowns.flatMap((u) => [...wrap(u.question, w - 2).map((l, i) => (i ? "  " : dot) + l), ...wrap(u.howToFindOut, w - 2).map((l) => `  ${dim(l)}`)]) },
+  ].filter((s) => s.lines.length);
 }
+export const details = (g: Guide) => indent([...sections(g).flatMap((s) => [...heading(s.title), ...s.lines]), ""]);
 export function next(g: Guide) {
   const row = (a: string, b: string) => (io.width < 90 ? [blue(`authready ${a}`), ...wrap(b, io.width - 6).map((l) => `  ${dim(l)}`)] : [`${blue(pad(`authready ${a}`, 40))} ${dim(b)}`]);
-  return indent([...row(`guide ${g.slug} --full`, "every section, with evidence labels"), ...row(`prep ${g.slug}`, "config and code to copy"), ...row(`stuck ${g.slug} "the error"`, "find the fix for an error or rejection"), "", dim(`Sources and full guide: `) + under(url(g)), ""]);
+  return indent([...row(`steps ${g.slug}`, "one step at a time, with your progress saved"), ...row(`guide ${g.slug} --full`, "every section, with evidence labels"), ...row(`prep ${g.slug}`, "config and code to copy"), ...row(`stuck ${g.slug} "the error"`, "find the fix for an error or rejection"), "", dim(`Sources and full guide: `) + under(url(g)), ""]);
 }
 
 /** A short plain summary for agents: the decision, the order of work, and where a person is needed. */
@@ -106,7 +111,7 @@ export function brief(g: Guide) {
   return [`# ${g.app.name} OAuth app`, "", g.headline, "",
     `- Difficulty: ${LEVEL[g.difficulty.testing]} to test, ${LEVEL[g.difficulty.launch]} to launch (our rating)`, `- Hands-on work: ${mins(g.handsOn.minMinutes, g.handsOn.maxMinutes)} (our estimate)`, `- Approval wait: ${last}`,
     `- Before approval: ${g.beforeApproval.text} ${l("beforeApproval")}`, ...(g.consoleUrl ? [`- Create the app at: ${g.consoleUrl}`] : []),
-    `- Composio: ${k ? `toolkit "${k.slug}", ${g.composio.status === "managed" ? "has a shared OAuth app, so users can connect today while your own app is in review" : "no shared OAuth app, bring your own"}` : "not in its OAuth catalogue"}`,
+    `- Composio: ${k ? `toolkit "${k.slug}", ${g.composio.status === "managed" ? `has a shared OAuth app, so users can connect today${g.wait.kind === "review" || g.wait.kind === "partner" ? " while your own app is in review" : ". Build your own for your name, other scopes or your own rate limits"}` : "no shared OAuth app, bring your own"}` : "not in its OAuth catalogue"}`,
     "", `Start here: ${g.startHere}`, "", "Steps:", ...g.steps.map((s, i) => `${i + 1}. [${OWNER[s.owner]}] ${s.title}. ${s.detail} ${l(`steps.${i}`)}`),
     ...(g.gotchas.length ? ["", "Watch out for:", ...g.gotchas.map((c, i) => `- ${c.text} ${l(`gotchas.${i}`)}`)] : []),
     "", "Stop and ask the person at every sign-in, payment, legal term, identity check and final submission. Never print a client secret.",

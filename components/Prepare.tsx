@@ -36,7 +36,7 @@ export default function Prepare({ g }: { g: Guide }) {
   const i = { name: name.trim() || "My agent", redirect: redirect.trim(), scopes };
   const example = redirect.includes("YOUR_DOMAIN");
   const problem = redirectProblem(i.redirect);
-  const hint = example ? "Replace YOUR_DOMAIN with your own." : problem || (back === 1 ? needsOwnCallback(g) ? "Fine for testing. If you will submit for Google verification, use a callback on your own domain that forwards to Composio. The code is in the Composio section below." : "Composio receives the user and stores the tokens for you." : "This must match your code exactly.");
+  const hint = example ? "Replace YOUR_DOMAIN with your own." : problem || (back === 1 ? needsOwnCallback(g) ? "Fine for testing. If you will submit for Google verification, use a callback on your own domain that forwards to Composio. The code is in the Composio section above, under Code and notes." : "Composio receives the user and stores the tokens for you." : "This must match your code exactly.");
   const kit = PREFILL[g.slug.replace(/-live$/, "")];
   const made = kit?.build(i);
   const brief = agentBrief(g, i);
@@ -44,14 +44,22 @@ export default function Prepare({ g }: { g: Guide }) {
   const hosting = `Host this file at ${clientMetadataUrl(i.redirect)} and pass that URL as client_id in your server's OAuth flow with PKCE. Some providers require more fields, so check their docs.`;
   const calling = "The agent found this endpoint but did not call it, because the command creates a real client. The server may still refuse some redirect URLs.";
   const mcpOnly = `This connects to ${g.app.name}'s MCP server only, not the main API. `;
+  // What the login server advertises is not always what the docs describe. The documented route comes first.
+  const cimd = a.route === "cimd" || !!e.cimdSupported;
+  const sameServer = !!e.mcpRegistrationEndpoint && e.mcpRegistrationEndpoint === e.registrationEndpoint;
+  const untested = `Untested shortcut. The login server advertises this, but the docs describe ${a.route === "console_only" ? "a console app" : "a different route"}. `;
+  const metadata = cimd && { id: "cimd", name: "Client metadata", note: (a.route === "cimd" ? "" : untested) + hosting, text: clientMetadata(i) };
+  const register = e.registrationEndpoint && { id: "dcr", name: "Registration command", note: (a.route === "dcr" ? "" : untested) + calling, text: registerCommand(e.registrationEndpoint, i) };
   const outputs = [
-    a.route === "cimd" && { id: "cimd", name: "Client metadata", note: hosting, text: clientMetadata(i) },
-    e.registrationEndpoint && { id: "dcr", name: "Registration command", note: calling, text: registerCommand(e.registrationEndpoint, i) },
+    a.route === "cimd" && metadata,
+    a.route === "dcr" && register,
     made?.file && { id: "manifest", name: "Manifest", note: "Paste this if the filled-in link does not open.", text: made.file },
     { id: "config", name: "Server config", note: "For your backend or a custom auth config in Composio. We leave out any value we could not confirm.", text: json ? config.json : config.env },
     { id: "task", name: "Coding agent task", note: "Everything your coding agent needs to build the connection.", text: brief },
-    e.mcpCimdSupported && { id: "mcp-cimd", name: "MCP metadata", note: mcpOnly + hosting, text: clientMetadata({ ...i, scopes: [] }) },
-    e.mcpRegistrationEndpoint && { id: "mcp-dcr", name: "MCP registration", note: mcpOnly + calling, text: registerCommand(e.mcpRegistrationEndpoint, i) },
+    a.route !== "cimd" && metadata,
+    a.route !== "dcr" && register,
+    e.mcpCimdSupported && !cimd && { id: "mcp-cimd", name: "MCP metadata", note: mcpOnly + hosting, text: clientMetadata({ ...i, scopes: [] }) },
+    e.mcpRegistrationEndpoint && !sameServer && { id: "mcp-dcr", name: "MCP registration", note: mcpOnly + calling, text: registerCommand(e.mcpRegistrationEndpoint, i) },
   ].filter((o) => !!o);
   const out = outputs.find((o) => o.id === pick) || outputs[0];
   return (
@@ -79,7 +87,7 @@ export default function Prepare({ g }: { g: Guide }) {
           <pre tabIndex={0} aria-label={out.name}>{out.text}</pre>
         </div>
       </div>
-      {a.route !== "cimd" && e.mcpCimdSupported && <p className="hint">Only need the MCP server? {g.app.name}&apos;s MCP server supports Client ID Metadata Documents, so it needs no console registration. That is separate from the main API.</p>}
+      {e.mcpCimdSupported && !cimd && !sameServer && <p className="hint">Only need the MCP server? {g.app.name}&apos;s MCP server supports Client ID Metadata Documents, so it needs no console registration. That is separate from the main API.</p>}
     </section>
   );
 }

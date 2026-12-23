@@ -15,7 +15,7 @@ export async function intro() {
 
 type Key = { name?: string; ctrl?: boolean; sequence?: string };
 /** Runs a small keyboard screen until `on` returns a value. Ctrl+C always quits. */
-function keys<T>(view: () => string[], on: (k: Key, ch: string) => T | undefined): Promise<T> {
+export function keys<T>(view: () => string[], on: (k: Key, ch: string) => T | undefined): Promise<T> {
   const input = process.stdin, r = new Region();
   emitKeypressEvents(input);
   input.setRawMode(true); input.resume();
@@ -50,8 +50,10 @@ export function ask(): Promise<string | null> {
 
 export function menu(title: string, rows: { id: string; name: string; about: string }[]): Promise<string | null> {
   let at = 0;
+  const num = (i: number) => (i < 9 ? `${i + 1}  ` : "   ");
   const wide = Math.min(30, Math.max(...rows.map((r) => r.name.length)) + 3);
-  return keys<string | null>(() => ["", `  ${bold(title)}`, "", ...rows.map((r, i) => `  ${i === at ? blue("▌") : " "} ${i === at ? bold(pad(r.name, wide)) : pad(r.name, wide)}${dim(r.about)}`), "", `  ${dim("↑↓ choose   enter open   esc back")}`], (k) => {
+  return keys<string | null>(() => ["", `  ${bold(title)}`, "", ...rows.map((r, i) => `  ${i === at ? blue("▌") : " "} ${dim(num(i))}${i === at ? bold(pad(r.name, wide)) : pad(r.name, wide)}${dim(r.about)}`), "", `  ${dim(`1-${Math.min(9, rows.length)} or enter to open   ↑↓ choose   esc back`)}`], (k, ch) => {
+    if (/^[1-9]$/.test(ch) && rows[Number(ch) - 1]) return rows[Number(ch) - 1].id;
     if (k.name === "escape" || k.name === "q") return null;
     if (k.name === "return") return rows[at].id;
     if (k.name === "down" || k.name === "j") at = (at + 1) % rows.length;

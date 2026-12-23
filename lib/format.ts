@@ -55,9 +55,9 @@ function protocolLines(g: Guide) {
     ["Route", g.automation.route],
     ["Authorize URL", m?.authorizeUrl], ["Token URL", m?.tokenUrl], ["PKCE", m?.pkceMethods?.join(", ")], ["Scopes in the metadata", m?.scopesSupported?.join(", ")],
     ["Protected resource metadata (RFC 9728)", m?.protectedResourceUrl || none("not found")],
-    ["Client ID Metadata Documents (CIMD)", m?.cimdSupported ? "supported" : none("not advertised for the main API")],
+    ["Client ID Metadata Documents (CIMD)", m?.cimdSupported ? "advertised" : none("not advertised for the main API")],
     ["Dynamic client registration (RFC 7591)", m?.registrationEndpoint || none("not advertised for the main API")],
-    ["MCP server only, CIMD", m?.mcpCimdSupported ? "supported" : undefined], ["MCP server only, client registration", m?.mcpRegistrationEndpoint],
+    ["MCP server only, CIMD", m?.mcpCimdSupported && !m.cimdSupported ? "advertised" : undefined], ["MCP server only, client registration", m?.mcpRegistrationEndpoint === m?.registrationEndpoint ? undefined : m?.mcpRegistrationEndpoint],
   ];
   return rows.filter(([, v]) => v).map(([k, v]) => `- ${k}: ${v}`).join("\n");
 }

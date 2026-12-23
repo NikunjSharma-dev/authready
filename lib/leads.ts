@@ -8,6 +8,14 @@ const HOW = { manifest: /\bmanifests?\b/i, api_cli: /\bCLI\b|command[- ]line|\bA
 export const provesRoute = (route: keyof typeof HOW, quote: string) =>
   HOW[route].test(quote) && (route === "cimd" || route === "dcr" ? !/\bMCP\b|model context protocol|\bnot\b|n't\b|n’t\b|\bunsupported\b/i.test(quote) : APP.test(quote));
 
+/**
+ * Do the main API's own docs tell developers to register an app and take a client secret? Then the docs win over live metadata:
+ * a login server can advertise registration that was only meant for MCP clients.
+ */
+export const docsUseConsole = (sources: Loaded[]) =>
+  sources.some((s) => s.kind === "official" && !/\bmcp\b/i.test(`${s.url} ${s.title}`) && /client[ _-]?secret/i.test(s.text) &&
+    /\b(regist\w+|creat\w+|add)\b[^.\n]{0,50}\b(app|apps|application|integration|oauth client)\b/i.test(s.text));
+
 /** Small models overlook shortcuts, so code picks out official sentences that say an app can be made without the form. */
 export function shortcuts(sources: Loaded[]): Lead[] {
   const out: Lead[] = [];

@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import GuideView, { type PartialGuide } from "@/components/Guide";
@@ -75,7 +76,7 @@ export default function Live({ q, fresh }: { q: string; fresh: boolean }) {
         <h2 style={{ marginBottom: 6 }}>{error ? "Research stopped" : `Researching ${app?.name || q}`}</h2>
         <p className="soft small" style={{ marginBottom: 16 }}>{error ? "" : `${secs}s so far. Most apps take 30 to 60 seconds.`}</p>
         <ol className="log" aria-live="polite">{steps.map((s) => <li key={s.id}><i className={`dot ${error && s.state === "run" ? "warn" : s.state}`} /><span>{s.text}</span></li>)}</ol>
-        {error && <div role="alert" style={{ marginTop: 16 }}><p style={{ marginBottom: 14 }}>{error}</p><button className="btn" onClick={() => run(q, false)}>Try again</button></div>}
+        {error && <div role="alert" style={{ marginTop: 16 }}><p style={{ marginBottom: 14 }}>{error}</p><button className="btn" onClick={() => run(q, false)}>Try again</button><p style={{ marginTop: 20 }}>Or read a guide that is ready now:</p><p className="links" style={{ marginTop: 8 }}><Link href="/g/slack">Slack</Link><Link href="/g/gmail">Gmail</Link><Link href="/g/linkedin">LinkedIn</Link></p></div>}
         {tests.length > 0 && <><h3 style={{ marginTop: 24 }}>Live checks</h3><ul className="list" style={{ marginTop: 8 }}>{tests.map((t, i) => <li key={i} className="small">{t.name}: {t.pass ? "responded" : t.pass === false ? "failed" : "unclear"}</li>)}</ul></>}
         {sources.length > 0 && <><h3 style={{ marginTop: 24 }}>Pages read</h3><ul className="small pages" style={{ marginTop: 8, display: "grid", gap: 6 }}>{sources.map((s) => <li key={s.id}><a href={s.url} target="_blank" rel="noreferrer nofollow">{s.title}</a> <span className="soft">{s.kind === "official" ? "official" : "third party"}</span></li>)}</ul></>}
       </aside>

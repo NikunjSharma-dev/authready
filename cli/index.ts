@@ -13,7 +13,8 @@ import { ask, intro, menu, progress } from "./home";
 import { items } from "./prep";
 import { skill } from "./skill";
 import { amber, blue, bold, clean, dim, green, grey, guard, indent, io, pad, play, print, red, wrap } from "./term";
-import { answer, brief, details, next, overview, stepList, url } from "./view";
+import { answer, brief, details, next, overview, stepBody, stepList, url } from "./view";
+import { itemPages, sectionPages, stepPages, ticked, walk } from "./walk";
 
 const NPX = `npx -y ${BASE}/cli.tgz`;
 const viaNpx = process.env.npm_command === "exec";
@@ -23,6 +24,7 @@ Usage
   authready                          Search and browse
   authready <app>                    Same as: guide <app>
   authready guide <app or website>   Open a guide, or research the app live if there is none
+  authready steps <app> [number]     Walk through the steps one at a time
   authready prep <app> [item]        Config and code: task, env, json, link, manifest, ts, py, ...
   authready stuck <app> "message"    Explain an error or a review rejection (use - to read stdin)
   authready search <name>            Search Composio's OAuth catalogue, offline
@@ -145,17 +147,27 @@ async function home() {
     }
     await show(g);
     for (;;) {
-      const to = await menu(g.app.name, [{ id: "steps", name: "Steps", about: `${g.steps.length} steps, and who does each one` }, { id: "more", name: "Requirements", about: "waiting times, scopes, traps and blockers" }, { id: "prep", name: "Config and code", about: "for your server, your coding agent and Composio" }, { id: "web", name: "Open in browser", about: "with every source" }, { id: "back", name: "Another app", about: "" }]);
+      const n = ticked(g).size;
+      const to = await menu(g.app.name, [{ id: "steps", name: n && n < g.steps.length ? "Carry on" : "Start the steps", about: n ? `${n} of ${g.steps.length} done` : `${g.steps.length} steps, one at a time` }, { id: "more", name: "Requirements", about: "waiting times, scopes, traps and blockers" }, { id: "prep", name: "Config and code", about: "for your server, your coding agent and Composio" }, { id: "web", name: "Open in browser", about: "with every source" }, { id: "back", name: "Another app", about: "" }]);
       if (!to || to === "back") break;
-      if (to === "steps") print(stepList(g));
-      if (to === "more") print(details(g));
+      if (to === "steps") await walk(g, "Step", stepPages(g), open, { ticks: true });
+      if (to === "more") await walk(g, "Topic", sectionPages(g), open);
+      if (to === "prep") await walk(g, "Item", itemPages(g, items(g, inputs(g), false)), open);
       if (to === "web") open(url(g));
-      if (to === "prep") {
-        const all = items(g, inputs(g), false), id = await menu("What do you need?", all.map((x) => ({ id: x.id, name: x.id, about: x.about }))), it = all.find((x) => x.id === id);
-        if (it) print(["", `  ${bold(it.about)}`, ...(it.note ? [`  ${dim(it.note)}`] : []), "", it.text, "", `  ${dim(`Save it: authready prep ${g.slug} ${it.id} --out <file>`)}`]);
-      }
     }
   }
+}
+
+/** For people, a walk. Piped, the same steps as text, or just one of them. */
+async function steps(words: string[]) {
+  const n = words.length > 1 && /^\d+$/.test(words.at(-1)!) ? Number(words.pop()) : undefined;
+  const g = fromContract(await find(need(words.join(" "), "Add an app, such as: authready steps slack")));
+  if (n !== undefined && !g.steps[n - 1]) throw new Fail(`${g.app.name} has steps 1 to ${g.steps.length}.`, 2);
+  if (f.json) return print(JSON.stringify(n ? g.steps[n - 1] : g.steps, null, 2));
+  if (io.pretty && process.stdin.isTTY) return walk(g, "Step", stepPages(g), open, { ticks: true, at: n && n - 1 });
+  if (!n) return print(stepList(g));
+  const s = g.steps[n - 1];
+  print([`Step ${n} of ${g.steps.length}: ${s.title}`, ...stepBody(g, n - 1), ...(s.agentPrompt ? ["", `Prompt: ${s.agentPrompt}`] : []), "", n < g.steps.length ? `Next: authready steps ${g.slug} ${n + 1}` : "This is the last step."]);
 }
 
 async function main() {
@@ -174,6 +186,7 @@ async function main() {
     return print(hits.map((h) => `${pad(h.name, 34)}${h.auth === "managed" ? blue(pad("managed by Composio", 21)) : pad("bring your own app", 21)}${grey(h.toolkit)}`));
   }
   if (cmd === "prep") { const [app = "", item] = rest; return prep(fromContract(await find(need(app, "Add an app, such as: authready prep slack"))), item); }
+  if (cmd === "steps") return steps(rest);
   if (cmd === "stuck") { const [app = "", ...msg] = rest; return stuck(need(app, 'Add an app and a message, such as: authready stuck slack "invalid_redirect_uri"'), msg.join(" ")); }
   return guide(need((cmd === "guide" ? rest : args).join(" "), "Add an app, such as: authready guide slack"));
 }

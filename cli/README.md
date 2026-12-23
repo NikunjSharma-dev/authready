@@ -11,6 +11,7 @@ npm i -g https://authready-five.vercel.app/cli.tgz          # install the `authr
 | Command | What it does |
 |---|---|
 | `authready guide <app>` | Opens a guide, or researches the app live if there is none |
+| `authready steps <app> [number]` | Walks through the steps one at a time: Enter for the next, 1 to 9 to jump. Your ticks are saved on your computer |
 | `authready prep <app> [item]` | Prints config and code: `.env`, a coding agent task, Composio code and more |
 | `authready stuck <app> "message"` | Explains an error or a review rejection |
 | `authready search <name>` | Searches Composio's OAuth catalogue, offline |

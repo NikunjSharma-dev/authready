@@ -13,6 +13,7 @@ If the command is missing, do not download and run it yourself. Read \`${base}/g
 | Need | Command |
 |---|---|
 | Short answer: how hard, how long, steps, who does what | \`authready guide <app> --brief\` |
+| One step in full, when you are working through them | \`authready steps <app> <number>\` |
 | Full guide with a source for each claim | \`authready guide <app> --md\` |
 | Same guide as data | \`authready guide <app> --json\` |
 | List the config and code available | \`authready prep <app>\` |
