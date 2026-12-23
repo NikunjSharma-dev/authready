@@ -5,7 +5,7 @@ export const isSite = (q: string) => /^(https?:\/\/)?[\w-]+(\.[\w-]+)+([/?#]|$)/
 
 /** Words people add to an app's name that say nothing about which app it is. */
 const EXTRA = /\b(?:oauth2?|o-?auth|apps?|login|log in|sign ?in|api|apis|guide|setup|integration|connector|please|the|for|my|how to|connect|get|with|to)\b/gi;
-export const bare = (q: string) => q.replace(EXTRA, " ").replace(/\s+/g, " ").trim();
+const bare = (q: string) => q.replace(EXTRA, " ").replace(/\s+/g, " ").trim();
 
 /** Edits between two words. Swapping two neighbours counts as one, because that is how people mistype. */
 export function edits(a: string, b: string) {

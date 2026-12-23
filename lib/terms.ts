@@ -2,7 +2,7 @@ import type { Guide } from "./schema";
 
 type Term = { word: string; means: string; find?: RegExp };
 /** Plain-English meanings. The first four apply to every guide. The others show only when a guide uses the word. */
-export const TERMS: Term[] = [
+const TERMS: Term[] = [
   { word: "OAuth app", means: "Your product's registration with a provider. People see its name when they press Allow." },
   { word: "Client ID and client secret", means: "The username and password of your OAuth app. The ID can be public. The secret stays on your server." },
   { word: "Redirect URL", means: "Where the provider sends people after they press Allow. Also called a callback URL. It has to match what you registered exactly." },

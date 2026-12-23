@@ -129,7 +129,7 @@ export default function GuideView({ g: plain, live = false, children }: { g: Par
               <div>{s.detail}<Evidence g={g} path={`steps.${i}`} ev={s.evidence} /></div>
               {s.ownerWhy && <p className="soft small">{s.ownerWhy}</p>}
               {s.values?.map((v, j) => v?.value && <div className="val" key={j}><div><span className="soft">{v.label}</span><br /><code>{v.value}</code></div><Copy text={v.value} what={v.label} /></div>)}
-              {s.agentPrompt && <details className="prompt"><summary>Prompt for your coding agent</summary><pre>{s.agentPrompt}</pre><Copy text={s.agentPrompt} what={`prompt for step ${i + 1}`}>Copy prompt</Copy></details>}
+              {s.agentPrompt && <Copy className="prompt" text={s.agentPrompt} what={`prompt for your coding agent, step ${i + 1}`}><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden><rect x="5.5" y="5.5" width="8" height="8" /><path d="M10.5 3V2.5h-8v8H3" /></svg>Copy prompt for your coding agent</Copy>}
             </div>
           </article>)}
         </section>}

@@ -130,16 +130,16 @@ textarea.field { padding-block: 14px; resize: vertical; line-height: 1.5; }
 
 /* Anything that opens grows and fades instead of jumping */
 details::details-content { height: 0; opacity: 0; overflow: clip; transition: height .28s var(--ease), opacity .22s, content-visibility .28s allow-discrete; } details[open]::details-content { height: auto; opacity: 1; }
-:is(.prompt, .more) summary { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; font-weight: 600; font-size: 15px; } :is(.prompt, .more) summary::before { content: ""; width: 7px; height: 7px; border: solid var(--soft); border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform .25s var(--ease); } :is(.prompt, .more)[open] summary::before { transform: rotate(45deg); } :is(.prompt, .more) summary:hover { color: var(--teal); }
+.more summary { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; font-weight: 600; font-size: 15px; } .more summary::before { content: ""; width: 7px; height: 7px; border: solid var(--soft); border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform .25s var(--ease); } .more[open] summary::before { transform: rotate(45deg); } .more summary:hover { color: var(--teal); }
 .more::details-content { overflow-clip-margin: 6px; } .more summary h2 { margin: 0; }
-.prompt pre, .answer pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--wash); border-radius: 0; padding: 16px 18px; margin-top: 6px; } .prompt pre { font: 13.5px/1.6 var(--mono); }
+.answer pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--wash); border-radius: 0; padding: 16px 18px; margin-top: 6px; }
 .ev { display: inline-block; margin-left: 8px; font-size: 13px; vertical-align: baseline; } .ev[open] { display: block; margin: 8px 0 0; }
 .ev summary, .ev .chip { display: inline-flex; align-items: center; padding: 1px 8px; font-weight: 500; font-size: 12px; background: var(--ice); color: var(--deep); transition: box-shadow .18s; } .ev summary:hover { box-shadow: 0 0 0 1.5px currentColor; }
 .ev.tested summary, .ev.tested .chip { background: var(--test-bg); color: var(--test-ink); } .ev.reported summary, .ev.reported .chip { background: var(--rep-bg); color: var(--rep); } .ev.unverified summary, .ev.unverified .chip { background: var(--bad-bg); color: var(--bad); }
 .cite { margin-top: 9px; padding: 14px 16px; background: var(--wash); border-radius: 0; font-size: 14px; display: grid; gap: 10px; } .cite q { display: block; }
 
 /* Prepare panel */
-.prepare { margin-bottom: 60px; padding: clamp(22px, 3.4vw, 38px); background: var(--wash); border: 1px solid var(--line); border-radius: 0; } .prepare .prompt pre { background: var(--paper); }
+.prepare { margin-bottom: 60px; padding: clamp(22px, 3.4vw, 38px); background: var(--wash); border: 1px solid var(--line); border-radius: 0; }
 .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 20px; margin-top: 26px; } .fields .wide { grid-column: 1 / -1; } .lab { display: block; font-size: 13px; font-weight: 500; margin-bottom: 8px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 7px 8px; cursor: text; } .chips input { flex: 1 1 110px; min-height: 32px; padding: 0 8px; font-size: 16px; } .chips input:focus { outline: none; }
 .chip-x { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; min-height: 32px; padding: 2px 4px 2px 11px; border-radius: 0; background: var(--ice); font: 13px/1.3 var(--mono); overflow-wrap: anywhere; animation: chip .28s var(--spring); } @keyframes chip { from { opacity: 0; transform: scale(.85); } } .chip-x button { width: 26px; height: 26px; flex: none; border-radius: 0; font: 17px/1 var(--font-b); color: var(--soft); transition: background-color .15s, color .15s; } .chip-x button:hover { background: var(--chip-x); color: var(--ink); }
@@ -214,3 +214,6 @@ details::details-content { height: 0; opacity: 0; overflow: clip; transition: he
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, ::before, ::after, ::details-content { animation: none !important; transition: none !important; } }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .35s; }
 @media (max-width: 380px) { .ask input { padding: 0 8px; font-size: 16px; } .ask .btn { padding: 0 10px; font-size: 13px; } }
+.prompt { display: inline-flex; align-items: center; min-height: 38px; padding: 0; font-weight: 600; font-size: 15px; color: var(--deep); text-align: left; transition: transform .3s var(--spring); } .prompt:hover { text-decoration: underline; text-underline-offset: 4px; } .prompt:active { transform: scale(.98); } .prompt .swap > span:first-child { display: inline-flex; align-items: center; gap: 8px; }
+@media (pointer: coarse) { .prompt { min-height: 44px; } }
+.prompt .swap > span { justify-self: start; }

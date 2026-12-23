@@ -9,7 +9,7 @@ import { z } from "zod";
  *  - Vercel AI Gateway, only when AI_GATEWAY_API_KEY is set, because it can cost money
  */
 const googleKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY || process.env.GEMINI_API_KEY;
-export const engine = process.env.LOCAL_ENGINE === "1" && !process.env.VERCEL ? "local" : !googleKey && process.env.AI_GATEWAY_API_KEY ? "gateway" : "gemini";
+const engine = process.env.LOCAL_ENGINE === "1" && !process.env.VERCEL ? "local" : !googleKey && process.env.AI_GATEWAY_API_KEY ? "gateway" : "gemini";
 
 const defaults = { local: "claude-sonnet-5-6", gemini: "gemini-3.5-flash-lite", gateway: "google/gemini-3.8-flash" };
 export const modelName = process.env.MODEL || defaults[engine];

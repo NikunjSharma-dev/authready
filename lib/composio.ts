@@ -8,7 +8,7 @@ import type { Guide } from "./schema";
  * https://docs.composio.dev/docs/migration-guide/managed-to-own-app
  */
 export const COMPOSIO_CALLBACK = "https://backend.composio.dev/api/v3/toolkits/auth/callback";
-export const LEGACY_CALLBACK = "https://backend.composio.dev/api/v1/auth-apps/add";
+const LEGACY_CALLBACK = "https://backend.composio.dev/api/v1/auth-apps/add";
 export const FORWARD_URL = "https://YOUR_DOMAIN/oauth/provider-callback";
 export const LINKS = {
   dashboard: "https://dashboard.composio.dev/~/project/auth-configs",
