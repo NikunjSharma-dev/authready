@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { claims, condense, labelFor, quoteFound, type Loaded } from "./evidence";
+import { claims, condense, isForum, labelFor, quoteFound, type Loaded } from "./evidence";
 import { ask } from "./llm";
 import { readPage, search, type Hit } from "./net";
 import { redact } from "./redact";
@@ -47,7 +47,7 @@ export async function unstick(g: Guide, raw: string): Promise<Answer | null> {
   if (aim.kind === "unrelated") return null;
 
   const officialHosts = new Set([g.app.domain, ...g.sources.filter((s) => s.kind === "official").map((s) => host(s.url))]);
-  const isOfficial = (u: string) => !/(community|communities|forums?|discuss|answers)\./.test(host(u)) && [...officialHosts].some((d) => host(u) === d || host(u).endsWith("." + d));
+  const isOfficial = (u: string) => !isForum(u) && [...officialHosts].some((d) => host(u) === d || host(u).endsWith("." + d));
   const hits = (await Promise.all(aim.searches.slice(0, 3).map((q) => search(q, 5).catch(() => [] as Hit[])))).flat();
   const urls = [...new Map(hits.filter((h) => h.url.startsWith("https://")).map((h) => [h.url.split("#")[0], h])).values()].sort((a, b) => Number(isOfficial(b.url)) - Number(isOfficial(a.url)));
   // Keep room for forum threads: they often hold the only account of a specific error.

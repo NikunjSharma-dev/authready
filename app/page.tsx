@@ -18,7 +18,7 @@ const length = (d: number) => waitText({ kind: "review", minDays: d, maxDays: d 
 export default async function Home() {
   const [library, live, ready] = await Promise.all([libraryGuides(), liveGuides(), readyGuides()]);
   const known = new Set(library.map((g) => g.slug));
-  const recent = (await Promise.all(live.filter((l) => !known.has(l.slug)).slice(0, 9).map((l) => getGuide(l.slug)))).filter((g): g is Guide => !!g);
+  const recent = (await Promise.all(live.filter((l) => !known.has(l.slug.replace(/-live$/, ""))).slice(0, 9).map((l) => getGuide(l.slug)))).filter((g): g is Guide => !!g);
   const rows = library.map((g) => ({ g, stated: g.wait.maxDays ?? g.wait.minDays, reported: longestReport(g.wait) })).sort((a, b) => (a.stated ?? a.reported ?? 0) - (b.stated ?? b.reported ?? 0));
   const max = Math.max(...rows.flatMap((r) => [r.stated ?? 0, r.reported ?? 0])) * 1.04;
   const pct = (d: number) => `${(d / max) * 100}%`;

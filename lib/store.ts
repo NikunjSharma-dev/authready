@@ -1,4 +1,5 @@
 import { get, list, put } from "@vercel/blob";
+import { createHmac } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import type { Guide } from "./schema";
@@ -76,14 +77,30 @@ export async function liveGuides(): Promise<{ slug: string; at: string }[]> {
  * One small file per day holds the count. Listing blobs would cost more of the free plan's 2,000 monthly
  * operations, and going over that locks storage for 30 days. Two runs in the same instant may count as one.
  */
-export async function takeRunSlot(kind = "runs", cap = Number(process.env.DAILY_RUN_CAP || 50)) {
-  if (!hasBlob()) return true;
-  const file = `counts/${kind}-${new Date().toISOString().slice(0, 10)}.json`;
+export type Slot = "ok" | "day" | "person";
+export function countRun(raw: string, who: string, cap: number, each: number): { slot: Slot; next: string } {
+  let old: unknown = null;
+  try { old = JSON.parse(raw || "0"); } catch {}
+  const was = old && typeof old === "object" ? (old as { n?: number; by?: Record<string, number> }) : { n: Number(old) || 0 };
+  const n = Number(was.n) || 0, by = { ...was.by };
+  if (n >= cap) return { slot: "day", next: raw };
+  if (who && (by[who] || 0) >= each) return { slot: "person", next: raw };
+  if (who) by[who] = (by[who] || 0) + 1;
+  return { slot: "ok", next: JSON.stringify({ n: n + 1, by }) };
+}
+/** Vercel sets this header itself. The address is stored only as a keyed hash that changes daily. */
+function visitor(req: Request, day: string) {
+  const ip = req.headers.get("x-real-ip");
+  return ip ? createHmac("sha256", process.env.BLOB_READ_WRITE_TOKEN || "").update(`${day} ${ip}`).digest("hex").slice(0, 16) : "";
+}
+export async function takeRunSlot(req: Request, kind = "runs", cap = Number(process.env.DAILY_RUN_CAP || 50), each = 15): Promise<Slot> {
+  if (!hasBlob()) return "ok";
+  const day = new Date().toISOString().slice(0, 10), file = `counts/${kind}-${day}.json`;
   const r = await get(file, { access: "private", useCache: false }).catch(() => null);
-  const n = r?.stream ? Number(await new Response(r.stream).text()) || 0 : 0;
-  if (n >= cap) return false;
-  await put(file, String(n + 1), { access: "private", allowOverwrite: true, addRandomSuffix: false, contentType: "application/json" });
-  return true;
+  const { slot, next } = countRun(r?.stream ? await new Response(r.stream).text() : "", visitor(req, day), cap, each);
+  if (slot !== "ok") return slot;
+  await put(file, next, { access: "private", allowOverwrite: true, addRandomSuffix: false, contentType: "application/json" });
+  return "ok";
 }
 
 /** Composio toolkit ID to ready guide, so search can open one straight away. */

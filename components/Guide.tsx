@@ -66,7 +66,7 @@ export default function GuideView({ g: plain, live = false, children }: { g: Par
     if (live) return;
     // Ticks live in the browser, so they can only be read after hydration.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    try { setDone(JSON.parse(localStorage.getItem(key) || "[]")); } catch {}
+    try { const saved: unknown = JSON.parse(localStorage.getItem(key) || "[]"); setDone(Array.isArray(saved) ? saved.filter((n) => Number.isInteger(n)) : []); } catch {}
   }, [key, live]);
   const toggle = (i: number) => {
     const next = done.includes(i) ? done.filter((x) => x !== i) : [...done, i];

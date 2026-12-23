@@ -51,6 +51,13 @@ export function repairQuote(quote: string, text: string) {
   return top >= 0.8 && nums(quote) === nums(best) && quoteFound(best, text) ? best : null;
 }
 
+/** Forums on their own host, and forum pages on a provider's main site such as kite.trade/forum. */
+export function isForum(raw: string) {
+  if (!URL.canParse(raw)) return false;
+  const u = new URL(raw);
+  return /(community|communities|forums?|discuss|answers)\./.test(u.hostname) || /\/(community|communities|forums?|discuss|discussions?)(\/|$)/i.test(u.pathname);
+}
+
 type Node = { path: string; text: string; evidence: Evidence[]; set: (text: string | null, ev: Evidence[]) => void };
 
 /** Every place in a guide that carries evidence, in one flat list. */

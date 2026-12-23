@@ -142,6 +142,8 @@ function agent() {
 }
 
 function open(link: string) {
+  // The link can come from a guide that an agent wrote, so only web pages are opened.
+  if (!/^https?:\/\//i.test(link)) return print(link);
   const [cmd, ...a] = process.platform === "darwin" ? ["open", link] : process.platform === "win32" ? ["explorer", link] : ["xdg-open", link];
   spawn(cmd, a, { stdio: "ignore", detached: true }).on("error", () => print(link)).unref();
 }

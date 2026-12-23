@@ -40,6 +40,7 @@ export default function Prepare({ g, yours, onName }: { g: Guide; yours: Yours; 
   const hint = example ? "Add your domain under Make it yours, or type the full URL here." : problem || (back === 1 ? needsOwnCallback(g) ? "Fine for testing. If you will submit for Google verification, use a callback on your own domain that forwards to Composio. The code is in the Composio section above, under Code and notes." : "Composio receives the user and stores the tokens for you." : readDomain(yours.domain) && typed === null ? "This is the URL your steps say to register. It must match your code exactly." : "This must match your code exactly.");
   const kit = PREFILL[g.slug.replace(/-live$/, "")];
   const made = kit?.build(i);
+  const odd = kit?.scope ? scopes.filter((s) => !kit.scope!.test(s)) : [];
   const brief = agentBrief(g, i);
   const config = authConfig(g, i);
   const hosting = `Host this file at ${clientMetadataUrl(i.redirect)} and pass that URL as client_id in your server's OAuth flow with PKCE. Some providers require more fields, so check their docs.`;
@@ -69,7 +70,7 @@ export default function Prepare({ g, yours, onName }: { g: Guide; yours: Yours; 
       <div style={{ maxWidth: 720 }}><b>{ROUTE[a.route]}. </b>{a.summary.text}<Evidence g={g} path="automation" ev={a.summary.evidence} />{a.docUrl && <> <a href={a.docUrl} target="_blank" rel="noreferrer">Read the provider&apos;s page</a></>}</div>
       <div className="fields">
         <div><label className="lab" htmlFor="app-name">App name</label><input id="app-name" className="field" value={yours.name} placeholder="My agent" maxLength={35} onChange={(x) => onName(x.target.value)} /></div>
-        <div><div className="lab-row"><label className="lab" htmlFor="scopes">Scopes</label>{scopes.length > 0 && <Copy text={scopes.join(" ")}>Copy scopes</Copy>}</div><Scopes value={scopes} onChange={setScopes} /></div>
+        <div><div className="lab-row"><label className="lab" htmlFor="scopes">Scopes</label>{scopes.length > 0 && <Copy text={scopes.join(" ")}>Copy scopes</Copy>}</div><Scopes value={scopes} onChange={setScopes} />{odd.length > 0 && <p className="hint" role="status">{odd.join(", ")} {odd.length > 1 ? "do" : "does"} not look like a {g.app.name} scope.</p>}</div>
         <div className="wide">
           <div className="lab-row"><span className="lab" id="back">Where do users return after they approve?</span><Copy text={i.redirect}>Copy URL</Copy></div>
           <div className="seg" role="radiogroup" aria-labelledby="back" style={{ "--at": back } as React.CSSProperties}>{BACK.map((b, n) => <label key={b.id}><input className="sr-only" type="radio" name="back" checked={back === n} onChange={() => { setBack(n); setTyped(null); }} />{b.name}</label>)}</div>
@@ -77,7 +78,7 @@ export default function Prepare({ g, yours, onName }: { g: Guide; yours: Yours; 
           <p id="redirect-help" className="hint" key={hint}>{hint}</p>
         </div>
       </div>
-      {made && <><div className="actions"><a className="btn" href={made.url} target="_blank" rel="noreferrer">Open {g.app.name} with this filled in</a></div><p className="hint" style={{ maxWidth: 720 }}>{made.note}</p></>}
+      {made && <><div className="actions">{example ? <button type="button" className="btn" disabled>Add your domain to open {g.app.name}</button> : <a className="btn" href={made.url} target="_blank" rel="noreferrer">Open {g.app.name} with this filled in</a>}</div><p className="hint" style={{ maxWidth: 720 }}>{made.note}</p></>}
       <div className="out">
         <div className="picks" role="radiogroup" aria-label="What to copy">{outputs.map((o) => <label key={o.id}><input className="sr-only" type="radio" name="out" checked={out.id === o.id} onChange={() => setPick(o.id)} />{o.name}</label>)}</div>
         <div className="pane" key={out.id}>

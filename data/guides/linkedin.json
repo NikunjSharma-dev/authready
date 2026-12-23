@@ -257,7 +257,7 @@
         },
         {
           "label": "Scopes",
-          "value": "profile email w_member_social"
+          "value": "openid profile w_member_social"
         }
       ],
       "agentPrompt": "Implement LinkedIn 3-legged OAuth with a random, verified state value, using https://www.linkedin.com/oauth/v2/authorization and https://www.linkedin.com/oauth/v2/accessToken. Store tokens encrypted with their expiry. Use the scopes shown on the app's Auth tab. Stop and ask me at any sign-in, consent, payment, legal term or final submission, and before publishing a test post. Never print secrets or tokens.",

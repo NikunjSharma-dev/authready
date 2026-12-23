@@ -28,7 +28,8 @@ export async function POST(req: Request) {
         let slug = slugify(app.name);
         const have = await getGuide(slug);
         if (have && !body.fresh && sameApp(have.app.domain, app.domain)) return emit({ t: "done", slug });
-        if (!(await takeRunSlot())) return emit({ t: "error", text: "Today's limit for live research is used up. The ready guides still work." });
+        const slot = await takeRunSlot(req);
+        if (slot !== "ok") return emit({ t: "error", text: slot === "person" ? "You have used your live research for today, so others can try it too. The ready guides still work." : "Today's limit for live research is used up. The ready guides still work." });
         const guide = await runAgent(app, emit);
         const isLibrary = (await libraryGuides()).some((g) => g.slug === slug);
         if (isLibrary) slug += "-live";

@@ -14,10 +14,11 @@ export const ROUTE = {
 export const splitScopes = (s: string) => [...new Set(s.split(/[\s,]+/).filter(Boolean))];
 
 /** Only formats we read in the provider's own docs. Other providers never get a guessed manifest. */
-export const PREFILL: Record<string, { doc: string; build: (i: Inputs) => { url: string; file?: string; note: string } }> = {
+export const PREFILL: Record<string, { doc: string; scope?: RegExp; build: (i: Inputs) => { url: string; file?: string; note: string } }> = {
   // https://docs.slack.dev/app-manifests and /reference/app-manifest
   slack: {
     doc: "https://docs.slack.dev/app-manifests",
+    scope: /^([a-z_.]+(:[a-z_.]+)+|commands|incoming-webhook)$/,
     build: ({ name, redirect, scopes }) => {
       const manifest = {
         display_information: { name: name.slice(0, 35) },
@@ -82,6 +83,8 @@ export function agentBrief(g: Pick<Guide, "app" | "slug" | "discoveredMeta" | "g
   const e = g.discoveredMeta || {}, cimd = g.automation.route === "cimd";
   const facts = g.gotchas.filter((_, n) => ["documented", "tested"].includes(g.labels[`gotchas.${n}`])).map((c) => `- ${c.text}`);
   const composio = i.redirect.startsWith(COMPOSIO_CALLBACK);
+  // Some providers make PKCE a one-way switch, so a checked warning beats the usual advice.
+  const warned = facts.some((x) => /PKCE/.test(x)), pkce = warned ? "Do not turn on PKCE until you have read the facts below and asked me." : "Use PKCE if it is supported.";
   return `Add "Connect ${g.app.name}" to this project with OAuth 2.0. ${cimd ? "This provider accepts a hosted client metadata URL as the client ID, so nobody has to register an app." : "I will create the OAuth app in the provider's console."} You do everything else.
 
 Values
@@ -89,13 +92,13 @@ Values
 - Scopes: ${i.scopes.join(" ") || "ask me which features we need, then choose the narrowest scopes"}
 - Authorize URL: ${e.authorizeUrl || "look it up in the provider's docs"}
 - Token URL: ${e.tokenUrl || "look it up in the provider's docs"}
-- PKCE: ${e.pkceMethods?.length ? `supported (${e.pkceMethods.join(", ")})` : "check the provider's docs"}
+- PKCE: ${e.pkceMethods?.length ? `supported (${e.pkceMethods.join(", ")})` : warned ? "read the facts below first" : "check the provider's docs"}
 
 Do this
 1. ${cimd ? `Serve this file at ${clientMetadataUrl(i.redirect)} and use that URL as the client ID. Check the provider's docs for extra required fields.\n${clientMetadata(i)}` : `Add ${key}_CLIENT_ID and ${key}_CLIENT_SECRET to .env.example with empty values. Check that .env files are ignored by git.`}
 ${composio
     ? `2. The redirect URI belongs to Composio, so do not write a callback route or store tokens. Prepare a Composio auth config for this toolkit that uses ${cimd ? "that client ID" : "those two variables"} and the redirect URI above.\n3. Add a button that starts the Composio connection for the signed-in user, and handle a failed or cancelled connection.${kit && !cimd ? `\n   Start from this code, which follows ${LINKS.code}:\n\n${connectTs(kit, i.name, i.redirect)}` : ""}`
-    : "2. Write the start route. Send a random state value and check it on return. Use PKCE if it is supported.\n3. Write the callback route at the path of the redirect URI. Exchange the code on the server, then store tokens encrypted, per user.\n4. Handle refresh, a revoked token and a user who presses Cancel."}
+    : `2. Write the start route. Send a random state value and check it on return. ${pkce}\n3. Write the callback route at the path of the redirect URI. Exchange the code on the server, then store tokens encrypted, per user.\n4. Handle refresh, a revoked token and a user who presses Cancel.`}
 
 Facts from the provider's docs
 ${facts.join("\n") || "- None checked. Read the docs before you rely on token lifetimes or limits."}

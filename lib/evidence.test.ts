@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { around, condense, labelFor, quoteFound, repairQuote } from "./evidence";
+import { around, condense, labelFor, quoteFound, repairQuote, isForum } from "./evidence";
 import { mins, waitText } from "./format";
 import { assertPublic } from "./net";
 import { provesRoute, shortcuts } from "./leads";
@@ -117,4 +117,16 @@ test("a report's date must come from its page", () => {
   assert.equal(reportDate("Nov 2023", "Page published 2026-10\n\nOur app has been in review."), "thread from October 2026");
   assert.equal(reportDate("May 2026", "Submitted on February 17, 2026."), "May 2026");
   assert.equal(reportDate("Nov 2023", "No dates here."), null);
+});
+test("private keys, cookies, tokens and logins in URLs are hidden", () => {
+  const f = "A1b2C3d4E5f6";
+  for (const x of ["eyJhbGciOiJIUzI1NiJ9." + f + "." + f, "AKIAIOSFODNN7EXAMPLE", "aws_secret_access_key=" + f, "postgres://bob:hunter2pw@db.acme.com/x", "X-Api-Key: " + f, "Cookie: session=" + f, "-----BEGIN PRIVATE KEY-----\nMIIEvQ\n" + f + "\n-----END PRIVATE KEY-----", '"secret": "' + f + '"', "token=" + f, "signing_secret=" + f, "passwd: hunter2pw"]) {
+    const out = redact(x);
+    for (const leak of [f, "hunter2", "AKIA", "MIIE"]) assert.ok(!out.includes(leak), out);
+  }
+  assert.equal(redact("Error 400: invalid_grant, token expired, version 1.2.3"), "Error 400: invalid_grant, token expired, version 1.2.3");
+});
+test("forum pages on a provider's own site are not official docs", () => {
+  for (const u of ["https://kite.trade/forum/discussion/20/x", "https://developers.facebook.com/community/threads/1", "https://discuss.google.dev/t/1"]) assert.ok(isForum(u), u);
+  for (const u of ["https://learn.microsoft.com/en-us/linkedin/marketing/community-management-app-review", "https://docs.slack.dev/quickstart"]) assert.ok(!isForum(u), u);
 });

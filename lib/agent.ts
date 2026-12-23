@@ -1,6 +1,6 @@
 import { z } from "zod";
 import toolkits from "@/data/composio.json";
-import { around, claims, condense, labelFor, quoteFound, repairQuote, type Loaded } from "./evidence";
+import { around, claims, condense, labelFor, quoteFound, repairQuote, type Loaded, isForum } from "./evidence";
 import { docsUseConsole, provesRoute, shortcuts } from "./leads";
 import { LEVEL } from "./format";
 import { ask, modelName } from "./llm";
@@ -54,7 +54,6 @@ const today = () => new Date().toISOString().slice(0, 10);
 const host = (u: string) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return ""; } };
 /** Generated guide sites repeat other pages without adding evidence. */
 const SKIP = /(^|\.)(hrudvibandla\.com|krishnaanubhav\.com|scribd\.com|slideshare\.net|vercel\.app)$/;
-const FORUM = /(community|communities|forums?|discuss|answers)\./;
 const DOC_HOSTS = /\.(readme\.io|gitbook\.io|stoplight\.io|apidog\.io|redoc\.ly|zendesk\.com|atlassian\.net|mintlify\.app)$/;
 
 export async function resolveApp(input: string) {
@@ -85,7 +84,7 @@ export async function runAgent(app: App, emit: (e: RunEvent) => void, origin: Gu
   const official = [app.domain, ...app.officialDomains].map((d) => d.replace(/^https?:\/\//, "").replace(/^www\./, "").split("/")[0].toLowerCase()).filter(Boolean);
   const brand = app.domain.replace(/^www\./, "").split(".")[0].toLowerCase();
   const isOfficial = (u: string) =>
-    !FORUM.test(host(u)) &&
+    !isForum(u) &&
     (official.some((d) => host(u) === d || host(u).endsWith("." + d)) ||
       (DOC_HOSTS.test(host(u)) && host(u).split(".")[0].replace(/^(dev|docs|api|developers?)-|-(dev|docs|api|developers?)$/g, "") === brand));
 
@@ -309,7 +308,7 @@ ${leads.length ? `Official sentences about creating an app without the console f
     w.documented = null;
   }
   // Providers do post notices that developers paste into forums. A blog repeating a number is not a notice.
-  if (w.notice && !from(w.notice, (x) => x.kind === "official" || FORUM.test(host(x.url)))) w.notice = null;
+  if (w.notice && !from(w.notice, (x) => x.kind === "official" || isForum(x.url))) w.notice = null;
   if (w.notice && /\b(developer|user|community) (experiences?|reports?)\b|in my experience/i.test(w.notice.evidence.map((e) => e.quote).join(" "))) w.notice = null;
   // Sort out anything filed as a developer's wait that is really the provider speaking.
   w.reports = w.reports.filter((x) => {
@@ -321,7 +320,7 @@ ${leads.length ? `Official sentences about creating an app without the console f
     const own = x.evidence.some((e) => /\b(we|i|our|my|us)\b/i.test(e.quote.replace(/we conduct app reviews/gi, "")));
     const aboutSomeone = /\b(developers?|users?|someone|another|reported|waited|waiting|stuck)\b/i.test(x.text);
     if (!aboutSomeone || quotesProvider(x.text, n) || (!own && quotesProvider(x.evidence.map((e) => e.quote).join(" "), n))) {
-      if (from(x, (y) => FORUM.test(host(y.url)))) w.notice ??= plain;
+      if (from(x, (y) => isForum(y.url))) w.notice ??= plain;
       return false;
     }
     return true;
