@@ -312,15 +312,11 @@
       ]
     },
     {
-      "text": "Refresh tokens rotate, and a developer guide reports a 30 minute window to replay a refresh whose response you lost.",
+      "text": "Refresh tokens rotate. If the reply to a refresh gets lost, retry with the same refresh token within 30 minutes to get the new one.",
       "evidence": [
         {
-          "source": "S3",
-          "quote": "**Refresh tokens rotate.** Every refresh returns a *new* refresh token."
-        },
-        {
-          "source": "S3",
-          "quote": "replay the original request within 30 minutes to get the new refresh token back."
+          "source": "S4",
+          "quote": "If a refresh succeeds but its response is lost, retry with the same refresh token within 30 minutes of the original successful refresh to recover the replacement credentials."
         }
       ]
     },
@@ -475,7 +471,7 @@
     "steps.5": "documented",
     "steps.6": "documented",
     "gotchas.0": "documented",
-    "gotchas.1": "reported",
+    "gotchas.1": "documented",
     "gotchas.2": "documented",
     "gotchas.3": "documented",
     "gotchas.4": "documented",
@@ -646,7 +642,8 @@
     "date": "2026-12-23",
     "notes": [
       "The 24-hour access token and the 30-day refresh token match Linear's OAuth page.",
-      "Not confirmed: Linear does not say outright that public apps need no review. We found no review step in its docs."
+      "Not confirmed: Linear does not say outright that public apps need no review. We found no review step in its docs.",
+      "The 30-minute retry for a lost refresh is in Linear's own OAuth docs. The guide had credited only a third-party page."
     ]
   },
   "automation": {
@@ -663,7 +660,8 @@
     "docUrl": "https://linear.app/developers/oauth-app-manifests",
     "starterScopes": [
       "read"
-    ]
+    ],
+    "scopeSeparator": ","
   },
   "scopeTiers": [],
   "discoveredMeta": {

@@ -87,7 +87,7 @@ export const describeResource = (r: ProtectedResource): TestResult => ({
   name: `Protected resource metadata on ${r.host}`,
   url: r.url,
   pass: true,
-  result: `${r.host} publishes RFC 9728 Protected Resource Metadata. It names these authorization servers: ${r.authorizationServers.join(", ")}.${r.scopesSupported.length ? ` Scopes: ${r.scopesSupported.join(", ")}.` : ""}${r.isMcpHost ? MCP_NOTE : ""}`,
+  result: `${r.host} publishes RFC 9728 Protected Resource Metadata. It names these authorization servers: ${r.authorizationServers.join(", ")}.${r.scopesSupported.length ? ` Scopes include: ${r.scopesSupported.join(", ")}.` : ""}${r.isMcpHost ? MCP_NOTE : ""}`,
 });
 
 const FAKE = "authready-check-not-a-real-client";

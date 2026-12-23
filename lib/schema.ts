@@ -88,6 +88,8 @@ export type Guide = Draft & {
   composio: { status: "managed" | "own" | "absent"; toolkit?: string };
   origin: "library" | "live";
   createdAt: string;
+  /** Present when the provider's docs ask for commas between scopes. The standard is a space. */
+  automation: { scopeSeparator?: "," };
   model: string;
   seconds: number;
   sources: Source[];

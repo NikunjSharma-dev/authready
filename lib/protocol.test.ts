@@ -81,16 +81,16 @@ test("CIMD and DCR need explicit words, and MCP docs do not count", () => {
   assert.ok(needsPerson({ title: "Create the app", detail: "Open the developer console and click New app.", phase: "create" }));
 });
 test("server config never states an unverified value", () => {
-  const g = (discoveredMeta: Guide["discoveredMeta"], route = "console_only") => ({ app: { name: "X" }, automation: { route }, discoveredMeta }) as unknown as Guide;
+  const g = (discoveredMeta: Guide["discoveredMeta"], route = "console_only") => ({ app: { name: "X" }, slug: "x", composio: { status: "absent" }, gotchas: [], labels: {}, automation: { route }, discoveredMeta }) as unknown as Guide;
   const i = { name: "Bot", redirect: "https://a.dev/cb", scopes: ["read", "write"] };
   const empty = authConfig(g(undefined), i);
-  assert.match(empty.env, /^# OAUTH_AUTHORIZE_URL=/m);
-  assert.match(empty.env, /^# OAUTH_PKCE_METHOD=/m);
+  assert.match(empty.env, /^# X_AUTHORIZE_URL=/m);
+  assert.match(empty.env, /^# X_PKCE_METHOD=/m);
   assert.equal(JSON.parse(empty.json).authorize_url, undefined);
   const full = authConfig(g({ authorizeUrl: "https://x.dev/a", tokenUrl: "https://x.dev/t", pkceMethods: ["plain", "S256"] }), i);
-  assert.match(full.env, /^OAUTH_PKCE_METHOD=S256$/m);
-  assert.match(full.env, /^OAUTH_SCOPES="read write"$/m);
-  assert.match(full.env, /^OAUTH_CLIENT_SECRET=$/m);
+  assert.match(full.env, /^X_PKCE_METHOD=S256$/m);
+  assert.match(full.env, /^X_SCOPES="read write"$/m);
+  assert.match(full.env, /^X_CLIENT_SECRET=$/m);
   assert.doesNotMatch(authConfig(g({ cimdSupported: true }, "cimd"), i).env, /CLIENT_SECRET/);
 });
 test("client metadata carries its own URL and no secret", () => {

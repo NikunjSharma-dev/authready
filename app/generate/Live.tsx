@@ -73,7 +73,7 @@ export default function Live({ q, fresh }: { q: string; fresh: boolean }) {
   return (
     <div className="live">
       <aside>
-        <h2 style={{ marginBottom: 6 }}>{error ? "Research stopped" : `Researching ${app?.name || q}`}</h2>
+        <h2 style={{ marginBottom: 6, overflowWrap: "anywhere" }}>{error ? "Research stopped" : `Researching ${app?.name || q}`}</h2>
         <p className="soft small" style={{ marginBottom: 16 }}>{error ? "" : `${secs}s so far. Most apps take 30 to 60 seconds.`}</p>
         <ol className="log" aria-live="polite">{steps.map((s) => <li key={s.id}><i className={`dot ${error && s.state === "run" ? "warn" : s.state}`} /><span>{s.text}</span></li>)}</ol>
         {error && <div role="alert" style={{ marginTop: 16 }}><p style={{ marginBottom: 14 }}>{error}</p><button className="btn" onClick={() => run(q, false)}>Try again</button><p style={{ marginTop: 20 }}>Or read a guide that is ready now:</p><p className="links" style={{ marginTop: 8 }}><Link href="/g/slack">Slack</Link><Link href="/g/gmail">Gmail</Link><Link href="/g/linkedin">LinkedIn</Link></p></div>}

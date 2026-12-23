@@ -23,7 +23,9 @@ export function fill(text: string, y: Yours) {
 export function oneBlank<T extends Pick<Guide, "steps">>(raw: T): T {
   const all = (g: T, f: (text: string) => string): T => ({ ...g, steps: g.steps.map((s) => ({ ...s, detail: f(s.detail), agentPrompt: s.agentPrompt && f(s.agentPrompt), values: s.values.map((v) => ({ ...v, value: f(v.value) })) })) });
   // Domains first, because the callback is read from them.
-  const g = all(raw, (text) => text.replace(/(?<![A-Z_])YOUR_(?:[A-Z]+_)*DOMAIN(?:_NAME)?(?![A-Z_])/g, "YOUR_DOMAIN"));
+  const g = all(raw, (text) => text.replace(/(?<![A-Z_])YOUR_(?:[A-Z]+_)*DOMAIN(?:_NAME)?(?![A-Z_])/g, "YOUR_DOMAIN")
+    // The same file, whatever path the agent picked for it.
+    .replace(/https:\/\/YOUR_DOMAIN\/[\w./-]*client[\w-]*metadata[\w-]*\.json/g, "https://YOUR_DOMAIN/oauth/client-metadata.json"));
   const back = callback(g, NOBODY), at = (path: string) => `https://YOUR_DOMAIN${path}`;
   const tidy = (text: string) => {
     const put = (url: string) => (_: string, before = "") => before + (before ? encodeURIComponent(url) : url);

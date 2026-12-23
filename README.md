@@ -4,6 +4,8 @@ Type an app's name or website and get a guide to creating its OAuth app and gett
 
 **Live:** https://authready-five.vercel.app
 
+It is for a developer or agent builder who has to launch an integration and needs to know whether that means an afternoon or a quarter.
+
 ## The problem
 
 To let users connect Gmail or Slack, a developer needs an OAuth app: a registration with the provider that every connection runs through. Creating one is usually quick. Approval can take weeks, and developers often find that out late. Setup docs seldom mention the wait, so each guide opens with it.
@@ -20,6 +22,8 @@ To let users connect Gmail or Slack, a developer needs an OAuth app: a registrat
 What we learned from Composio and similar products is in [docs/STUDY.md](docs/STUDY.md).
 
 **Left out:** the full 100 guides, accounts, comparison pages and automated form filling.
+
+**How we would measure success:** time from opening a guide to a working test connection, the share of apps approved on the first try, and how often a real wait falls inside the range we gave. None of these has been measured yet.
 
 ## How it works
 
@@ -40,6 +44,7 @@ What we learned from Composio and similar products is in [docs/STUDY.md](docs/ST
 | Live endpoint tests and metadata discovery | `lib/tests.ts` |
 | What the metadata proves about the main API | `lib/protocol.ts` |
 | Search, page reading, blocked private hosts | `lib/net.ts` |
+| "Did you mean" for mistyped apps | `lib/names.ts` |
 | Model choice, fallbacks and time limits | `lib/llm.ts` |
 | Guide format | `lib/schema.ts` |
 
@@ -70,8 +75,8 @@ npm run guides -- "Zoom" "Notion"   # add guides to data/guides
 - CIMD and registration support is only what a server advertises. We did not register a client or log in with either.
 - A matching quote proves the words are on the page, not that the provider still works that way. Developer reports skew slow, because people post when stuck.
 - Telling OAuth approval from other reviews relies partly on wording patterns, so it can be wrong.
-- Live guides are thinner than the ready ones and vary between runs.
-- Free model and search tiers can be slow or run out. Live runs are capped at 50 a day unless `DAILY_RUN_CAP` changes it, and "Stuck?" box answers at 60.
+- Live guides are thinner than the ready ones, vary between runs and contain mistakes. On six unfamiliar apps, 14 of 18 answers were right. See [VERIFICATION.md](VERIFICATION.md).
+- Free model and search tiers can be slow or run out. Live runs are capped at 50 a day, 15 per visitor, and "Stuck?" answers at 60. The count resets at midnight UTC. `DAILY_RUN_CAP` changes the 50.
 - "Stuck?" answers get the quote check but not the second pass. Secrets are hidden by pattern matching, so remove them yourself too.
 - Pages that block readers or need JavaScript can be missed.
 
@@ -84,7 +89,7 @@ authready me acme.com "Acme AI"   # fill your domain and name into every URL, co
 authready agent --install                                      # teach your coding agent to use it
 ```
 
-Install the command for your agent, because agents are often stopped from running code from a URL. Any guide URL also works with `.md` or `.json` added.
+Install the command for your agent, because agents are often stopped from running code from a URL. `public/cli.json` lists the package's SHA-256, so you can check the file you downloaded. Any guide URL also works with `.md` or `.json` added.
 
 ## Getting to 100 guides
 

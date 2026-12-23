@@ -1,9 +1,9 @@
+import { SITE } from "@/lib/site";
 import { getGuide, libraryGuides, liveGuides } from "@/lib/store";
 
 export const revalidate = 3600;
 export async function GET() {
-  const host = process.env.VERCEL_PROJECT_PRODUCTION_URL;
-  const base = host ? `https://${host}` : "http://localhost:3000";
+  const base = SITE;
   const lib = await libraryGuides();
   const extra = await Promise.all((await liveGuides()).filter((l) => !lib.some((g) => g.slug === l.slug.replace(/-live$/, ""))).slice(0, 50).map((l) => getGuide(l.slug)));
   const row = (g: { slug: string; app: { name: string }; headline: string }) => `- [${g.app.name}](${base}/g/${g.slug}.md) ([JSON](${base}/g/${g.slug}.json)): ${g.headline}`;

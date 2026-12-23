@@ -2,6 +2,7 @@ import { get, list, put } from "@vercel/blob";
 import { createHmac } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
+import { claims, isForum, labelFor } from "./evidence";
 import type { Guide } from "./schema";
 import { oneBlank } from "./yours";
 
@@ -30,7 +31,7 @@ function upgrade(g: Guide): Guide {
     w.notice = null;
   }
   g.scopeTiers ??= [];
-  g.automation ??= { route: "console_only", summary: { text: "This guide was made before we checked for app manifests and creation APIs. Research it again to find out.", evidence: [] }, docUrl: null, starterScopes: [] };
+  g.automation ??= { route: "console_only" as const, summary: { text: "This guide was made before we checked for app manifests and creation APIs. Research it again to find out.", evidence: [] }, docUrl: null, starterScopes: [] };
   // Guides saved before protocol discovery used other names for the same facts.
   const old = g as Guide & { endpoints?: { authorizeUrl?: string; tokenUrl?: string; pkce?: string[]; register?: string; mcpRegister?: string } };
   if (old.endpoints) {
@@ -39,6 +40,15 @@ function upgrade(g: Guide): Guide {
     delete old.endpoints;
   }
   if ((g.automation.route as string) === "self_register") g.automation.route = "dcr";
+  // Guides saved before 23 December counted forum pages on a provider's own site as the provider speaking.
+  const forums = g.sources.filter((x) => x.kind === "official" && isForum(x.url));
+  if (forums.length) {
+    for (const x of forums) x.kind = "community";
+    const byId = new Map(g.sources.map((x) => [x.id, x]));
+    const d = g.wait.documented;
+    if (d?.evidence.length && labelFor(d.evidence, byId) === "reported") { g.wait.reports.push({ ...d, when: null }); g.wait.documented = null; delete g.labels["wait.documented"]; if (!g.wait.notice) g.wait.minDays = g.wait.maxDays = null; }
+    for (const c of claims(g)) if (g.labels[c.path] === "documented" || !g.labels[c.path]) g.labels[c.path] = labelFor(c.evidence, byId);
+  }
   return oneBlank(g);
 }
 
@@ -75,8 +85,10 @@ export async function liveGuides(): Promise<{ slug: string; at: string }[]> {
 
 /**
  * One small file per day holds the count. Listing blobs would cost more of the free plan's 2,000 monthly
- * operations, and going over that locks storage for 30 days. Two runs in the same instant may count as one.
+ * operations, and going over that locks storage for 30 days.
  */
+/** Another website must not be able to spend a visitor's runs from their browser. */
+export const crossSite = (req: Request) => req.headers.get("sec-fetch-site") === "cross-site";
 export type Slot = "ok" | "day" | "person";
 export function countRun(raw: string, who: string, cap: number, each: number): { slot: Slot; next: string } {
   let old: unknown = null;
@@ -96,11 +108,19 @@ function visitor(req: Request, day: string) {
 export async function takeRunSlot(req: Request, kind = "runs", cap = Number(process.env.DAILY_RUN_CAP || 50), each = 15): Promise<Slot> {
   if (!hasBlob()) return "ok";
   const day = new Date().toISOString().slice(0, 10), file = `counts/${kind}-${day}.json`;
-  const r = await get(file, { access: "private", useCache: false }).catch(() => null);
-  const { slot, next } = countRun(r?.stream ? await new Response(r.stream).text() : "", visitor(req, day), cap, each);
-  if (slot !== "ok") return slot;
-  await put(file, next, { access: "private", allowOverwrite: true, addRandomSuffix: false, contentType: "application/json" });
-  return "ok";
+  for (let i = 0; ; i++) {
+    const r = await get(file, { access: "private", useCache: false }).catch(() => null);
+    const { slot, next } = countRun(r?.stream ? await new Response(r.stream).text() : "", visitor(req, day), cap, each);
+    if (slot !== "ok") return slot;
+    try {
+      // Written only if nobody else counted a run since the read. Otherwise read again.
+      await put(file, next, { access: "private", ...(r ? { allowOverwrite: true, ifMatch: r.blob.etag } : { allowOverwrite: false }), addRandomSuffix: false, contentType: "application/json" });
+      return "ok";
+    } catch (e) {
+      if (i >= 4) throw e;
+      await new Promise((ok) => setTimeout(ok, 80 + Math.random() * 250));
+    }
+  }
 }
 
 /** Composio toolkit ID to ready guide, so search can open one straight away. */

@@ -3,6 +3,7 @@ import { Geist, JetBrains_Mono } from "next/font/google";
 import Link from "next/link";
 import Cursor from "@/components/Cursor";
 import ThemeButton from "@/components/Theme";
+import { SITE } from "@/lib/site";
 import "./globals.css";
 
 const sans = Geist({ variable: "--font-b", subsets: ["latin"] });
@@ -12,9 +13,11 @@ const mono = JetBrains_Mono({ variable: "--font-m", subsets: ["latin"] });
 const THEME_SCRIPT = `try{var t=localStorage.getItem("theme");if(t==="light")document.documentElement.dataset.theme="light"}catch(e){}`;
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000"),
+  metadataBase: new URL(SITE),
   title: { default: "AuthReady", template: "%s | AuthReady" },
   description: "Find out how hard it is to get your OAuth app approved, how long it takes, and what to do next.",
+  openGraph: { siteName: "AuthReady", type: "website" },
+  twitter: { card: "summary_large_image" },
 };
 export const viewport: Viewport = { themeColor: "#0f0f0f" };
 
@@ -23,6 +26,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={`${sans.variable} ${mono.variable}`} data-theme="dark" suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} /></head>
       <body>
+        <a className="skip" href="#main">Skip to content</a>
         <nav className="top" aria-label="Main"><div className="wrap">
           <Link href="/" className="brand"><i aria-hidden />AuthReady</Link>
           <Link className="link" href="/#guides">Guides</Link>
@@ -31,7 +35,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <ThemeButton />
         </div></nav>
         <Cursor />
-        {children}
+        <div id="main" tabIndex={-1}>{children}</div>
         <footer className="foot"><div className="wrap">AuthReady shows its source for each claim and says when it has none. Check anything marked unverified with the provider. This is an independent project, not made or endorsed by Composio.</div></footer>
       </body>
     </html>

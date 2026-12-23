@@ -298,7 +298,7 @@
       "owner": "together",
       "ownerWhy": "Agent builds, you record and sign in",
       "minutes": 180,
-      "detail": "After Development tier approval, fully integrate the Community Management APIs. Record a high-resolution, narrated screencast of each use case, showing only your app's screens, including the full OAuth flow.",
+      "detail": "After Development tier approval, fully integrate the Community Management APIs. Record a high-resolution screencast of each use case, showing only your app's screens, including the full OAuth flow. LinkedIn recommends narration but does not require it.",
       "values": [],
       "agentPrompt": "Build the LinkedIn company Page use cases listed in our access request, within Development tier limits. Then write a screencast script covering the full OAuth flow, each use case and every member personal data field displayed. Stop and ask me at any sign-in, payment, legal term or final submission. Never print secrets or tokens.",
       "evidence": [
@@ -834,7 +834,8 @@
     "notes": [
       "The 60-day access token life matches LinkedIn's documentation.",
       "The Development tier limits of 500 requests per app and 100 per member match LinkedIn's documentation.",
-      "Not rechecked: the waits developers report. LinkedIn publishes no number for Community Management."
+      "Not rechecked: the waits developers report. LinkedIn publishes no number for Community Management.",
+      "LinkedIn's review page says narration is recommended. The guide had called it required, so we corrected step 7."
     ]
   },
   "automation": {

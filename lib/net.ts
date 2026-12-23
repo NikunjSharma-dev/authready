@@ -1,5 +1,8 @@
+import { lookup as dns } from "node:dns";
 import { lookup } from "node:dns/promises";
-import { isIP } from "node:net";
+import { request } from "node:https";
+import { isIP, type LookupFunction } from "node:net";
+import { createBrotliDecompress, createGunzip, createInflate } from "node:zlib";
 
 const UA = "Mozilla/5.0 (compatible; AuthReady-research/1.0)";
 
@@ -38,25 +41,44 @@ async function readCapped(res: Response, cap = 400_000) {
   return Buffer.concat(chunks).toString("utf8").slice(0, cap);
 }
 
+/** Checks the address at the moment of connecting, so a name cannot point somewhere public first and somewhere private after. */
+const publicOnly: LookupFunction = (host, opts, done) =>
+  dns(host, { ...opts, all: true }, (err, ips) => {
+    if (err) return done(err, "", 4);
+    if (!ips.length || ips.some((i) => privateIp(i.address))) return done(new Error("Not a public host"), "", 4);
+    if (opts.all) return done(null, ips);
+    done(null, ips[0].address, ips[0].family);
+  });
+type Init = { method?: string; headers?: Record<string, string>; body?: string };
+function send(u: URL, init: Init, cap = 400_000) {
+  return new Promise<{ status: number; headers: Record<string, string | string[] | undefined>; body: string }>((done, fail) => {
+    const req = request(u, { method: init.method || "GET", headers: { accept: "*/*", "accept-encoding": "gzip, deflate, br", ...init.headers, ...(init.body ? { "content-length": String(Buffer.byteLength(init.body)) } : {}) }, lookup: publicOnly, signal: AbortSignal.timeout(9000) }, (res) => {
+      const how = { gzip: createGunzip, "x-gzip": createGunzip, deflate: createInflate, br: createBrotliDecompress }[String(res.headers["content-encoding"] || "").toLowerCase()];
+      const from = how ? res.pipe(how()) : res, chunks: Buffer[] = [];
+      let n = 0;
+      const end = () => { done({ status: res.statusCode || 0, headers: res.headers, body: Buffer.concat(chunks).toString("utf8").slice(0, cap) }); req.destroy(); };
+      from.on("data", (c: Buffer) => { chunks.push(c); n += c.length; if (n >= cap) end(); });
+      from.on("end", end); from.on("error", fail); res.on("error", fail);
+    });
+    req.on("error", fail);
+    req.end(init.body);
+  });
+}
+
 /** Fetch without auto-redirects so each hop is checked. Returns the hops too. */
-export async function safeFetch(raw: string, init: RequestInit = {}, maxHops = 4) {
+export async function safeFetch(raw: string, init: Init = {}, maxHops = 4) {
   const hops: string[] = [];
   let url = raw;
   for (let i = 0; ; i++) {
     const u = await assertPublic(url);
-    const res = await fetch(u, {
-      ...init,
-      redirect: "manual",
-      headers: { "user-agent": UA, ...(init.headers || {}) },
-      signal: AbortSignal.timeout(9000),
-    });
-    const loc = res.headers.get("location");
+    const res = await send(u, { ...init, headers: { "user-agent": UA, ...init.headers } });
+    const loc = String(res.headers.location || "");
     if (res.status >= 300 && res.status < 400 && loc && i < maxHops && init.method !== "POST") {
       url = new URL(loc, u).toString();
       hops.push(url);
       continue;
     }
-    return { status: res.status, url: u.toString(), hops, body: await readCapped(res), type: res.headers.get("content-type") || "" };
+    return { status: res.status, url: u.toString(), hops, body: res.body, type: String(res.headers["content-type"] || "") };
   }
 }
 

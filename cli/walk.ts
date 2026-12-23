@@ -50,11 +50,11 @@ export function step(pages: Page[], s: State, key: { name?: string }, ch: string
   if (key.name === "escape" || key.name === "q") return true;
   if (/^[1-9]$/.test(ch) && Number(ch) <= pages.length) go(Number(ch) - 1);
   else if (key.name === "return" || key.name === "enter") { if (ticks) s.done.add(pages[s.at].title); if (s.at === pages.length - 1) return true; go(s.at + 1); }
-  else if (key.name === "right") go(s.at + 1);
-  else if (key.name === "left") go(s.at - 1);
+  else if (key.name === "right" || key.name === "l") go(s.at + 1);
+  else if (key.name === "left" || key.name === "h") go(s.at - 1);
   else if (key.name === "space" && ticks) { const t = pages[s.at].title; if (!s.done.delete(t)) s.done.add(t); }
-  else if (key.name === "down") s.top++;
-  else if (key.name === "up") s.top--;
+  else if (key.name === "down" || key.name === "j") s.top++;
+  else if (key.name === "up" || key.name === "k") s.top--;
   else if (key.name === "pagedown") s.top += 10;
   else if (key.name === "pageup") s.top -= 10;
   return false;

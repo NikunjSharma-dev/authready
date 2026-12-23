@@ -137,9 +137,9 @@ export function GET(request: Request) {
 /** Things that go wrong between the provider's console and Composio. */
 export function handoffNotes(g: G) {
   return [
-    `Set the redirect URL in both places yourself. Some toolkits default to Composio's older callback (${LEGACY_CALLBACK}), and the two must match exactly.`,
+    `Set the redirect URL in both places yourself, because the two must match exactly. Some of Composio's toolkit pages, such as Slack's, still show an older callback (${LEGACY_CALLBACK}). If your auth config shows that one, register it instead.`,
     ...(needsOwnCallback(g) ? ["If you will submit this app for Google verification, register a callback on your own domain that forwards to Composio. Composio's own Google guides say so."] : []),
-    ...(g.composio.toolkit === "SLACK" ? ["Composio has two shared Slack apps. Slack approved Standard, which gets higher rate limits but misses four new-message triggers. Legacy gets every trigger, but it is not approved and has lower limits. Use your own app if you need message triggers under your own name."] : []),
+    ...(g.composio.toolkit === "SLACK" ? ["Composio has two shared Slack apps. Slack approved Standard, which gets higher rate limits but misses four new-message triggers. Legacy gets every trigger, but it is not approved and has lower limits. Use your own app if you need message triggers under your own name.", "Composio's Slack toolkit acts as the person who connects, so it needs user scopes. Our filled-in link adds bot scopes, which fit Composio's separate Slackbot toolkit (slackbot). To use the Slack toolkit, add your scopes under User Token Scopes too."] : []),
     ...(g.automation?.route === "cimd" ? ["Composio's documented setup takes a client ID and secret. We have not tried it with a metadata URL, so expect to register a normal app for this."] : []),
     "Creating the auth config is not enough. Your app is used only when a session gets its ID.",
     ...(g.composio.status === "managed" ? ["Until you switch, you share Composio's rate limits and can use only the scopes its app is set up for. A scope outside that set needs your own app first.", "Tokens do not move between apps. Each connected user reconnects once, and their triggers must be created again."] : []),

@@ -2,11 +2,12 @@ import { revalidatePath } from "next/cache";
 import { resolveApp, runAgent } from "@/lib/agent";
 import { weaker } from "@/lib/review";
 import type { RunEvent } from "@/lib/schema";
-import { getGuide, libraryGuides, saveGuide, sameApp, slugify, takeRunSlot } from "@/lib/store";
+import { getGuide, libraryGuides, saveGuide, sameApp, slugify, takeRunSlot, crossSite } from "@/lib/store";
 
 export const maxDuration = 300;
 
 export async function POST(req: Request) {
+  if (crossSite(req)) return Response.json({ error: "Open AuthReady to start research." }, { status: 403 });
   const body = await req.json().catch(() => ({}));
   const q = String(body.q || "").trim().slice(0, 120);
   if (q.length < 2) return Response.json({ error: "Enter an app name or website" }, { status: 400 });

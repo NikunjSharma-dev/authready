@@ -1,9 +1,10 @@
-import { getGuide, takeRunSlot } from "@/lib/store";
+import { crossSite, getGuide, takeRunSlot } from "@/lib/store";
 import { unstick } from "@/lib/unstick";
 
 export const maxDuration = 180;
 
 export async function POST(req: Request) {
+  if (crossSite(req)) return Response.json({ error: "Open AuthReady to use this." }, { status: 403 });
   const body = await req.json().catch(() => ({}));
   const problem = String(body.problem || "").trim().slice(0, 4000);
   if (problem.length < 6) return Response.json({ error: "Paste the error or message you got." }, { status: 400 });

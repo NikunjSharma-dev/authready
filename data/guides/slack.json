@@ -793,6 +793,13 @@
       "title": "Opened the app console without an account",
       "url": "https://api.slack.com/apps",
       "fetchedAt": "2026-12-22"
+    },
+    {
+      "id": "S18",
+      "kind": "official",
+      "title": "conversations.history method | Slack Developer Docs",
+      "url": "https://docs.slack.dev/reference/methods/conversations.history",
+      "fetchedAt": "2026-12-23"
     }
   ],
   "review": {
@@ -800,7 +807,8 @@
     "notes": [
       "The 10 active workspaces rule is official. The agent had credited only a developer report, so we corrected the text and source.",
       "The agent rated Slack as having no approval wait, because unlisted apps are allowed. We changed it to the Marketplace review time, because unlisted apps are limited to 1 history request a minute and 15 messages, which most agents cannot live with.",
-      "Review times of 10 business days, then up to 10 weeks, match the Slack review guide."
+      "Review times of 10 business days, then up to 10 weeks, match the Slack review guide.",
+      "Added the exact scopes for reading message history, from Slack's conversations.history page."
     ]
   },
   "automation": {
@@ -822,7 +830,8 @@
     "starterScopes": [
       "chat:write",
       "channels:read"
-    ]
+    ],
+    "scopeSeparator": ","
   },
   "scopeTiers": [
     {
@@ -839,13 +848,22 @@
     },
     {
       "tier": "Marketplace app",
-      "lets": "Reads message history at normal limits",
-      "scopes": [],
+      "lets": "Reads message history at normal limits, in public channels, private channels, direct messages and group messages",
+      "scopes": [
+        "channels:history",
+        "groups:history",
+        "im:history",
+        "mpim:history"
+      ],
       "needs": "Up to 10 business days for first feedback, then up to 10 weeks for functional review.",
       "evidence": [
         {
           "source": "S5",
           "quote": "Currently, the preliminary part of the review takes up to 10 business days to receive feedback, while the functional review takes up to 10 weeks for new submissions"
+        },
+        {
+          "source": "S18",
+          "quote": "bot: [\"groups:history\", \"im:history\", \"mpim:history\", \"channels:history\"]"
         }
       ]
     }

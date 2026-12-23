@@ -31,6 +31,7 @@ export default async function Home() {
         <h1>How long until your OAuth app is <mark>approved?</mark></h1>
         <p>Get a guide with the work, the wait, the blockers and your next step. If we don&apos;t have the app yet, an agent researches it while you watch.</p>
         <Ask ready={ready} saved={live.map((l) => l.slug)} />
+        <p className="small what">An OAuth app is your product&apos;s registration with a provider such as Slack. AuthReady helps you set yours up. It does not connect your users itself.</p>
       </div>
       <section id="guides" aria-label="Ready guides">
         <div className="chart">

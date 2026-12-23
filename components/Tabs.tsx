@@ -18,7 +18,7 @@ export default function Tabs({ items }: { items: [string, string][] }) {
   }, [ids]);
   useEffect(() => {
     const el = bar.current?.querySelector<HTMLElement>("[aria-current]");
-    if (el && bar.current) bar.current.scrollTo({ left: el.offsetLeft - 60, behavior: "smooth" });
+    if (el && bar.current) bar.current.scrollTo({ left: el.offsetLeft - 60, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }, [at]);
   return <nav className="tabs" aria-label="In this guide"><div className="wrap" ref={bar}>{items.map(([id, name]) => <a key={id} href={`#${id}`} aria-current={at === id ? "true" : undefined}>{name}</a>)}</div></nav>;
 }

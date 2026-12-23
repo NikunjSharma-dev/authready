@@ -9,7 +9,7 @@ import { redirectProblem, splitScopes } from "../lib/prepare";
 import { redact } from "../lib/redact";
 import type { Guide } from "../lib/schema";
 import { callback, fill, personalise, readDomain, type Yours } from "../lib/yours";
-import { BASE, bySlug, Fail, fromContract, markdown, research, saved, search, unstick, update, type Contract } from "./api";
+import { BASE, bySlug, Fail, fromContract, markdown, research, saved, search, unstick, update, type Contract, close, known, notCommand } from "./api";
 import { ask, menu, progress } from "./home";
 import { about, edit, me, remember } from "./me";
 import { items } from "./prep";
@@ -38,17 +38,18 @@ Options
   --brief, --md, --json   Output for guide. Piped output is Markdown unless you say otherwise
   --full                  Print every section of a guide instead of opening the app
   --fresh                 Research the app again, even if a guide exists
+  --anyway                Research a name that looks like a typo
   --redirect <url>  --scopes "a b"  --domain <d>  --name <app name>  --out <file>   For prep
   --global, --force       For agent --install, and --out over an existing file
   --no-motion             Skip the animation. NO_COLOR also works
   --help, --version
 
-Live research takes 30 to 90 seconds. Exit codes: 0 done, 1 failed, 2 wrong usage, 3 the name fits several apps.`;
+Live research takes 30 to 90 seconds. Exit codes: 0 done, 1 failed, 2 wrong usage, 3 the name fits several apps, or looks like a typo.`;
 
 const { values: f, positionals: args } = (() => {
   try {
     return parseArgs({ allowPositionals: true, options: {
-      brief: { type: "boolean" }, md: { type: "boolean" }, json: { type: "boolean" }, full: { type: "boolean" }, fresh: { type: "boolean" }, redirect: { type: "string" }, scopes: { type: "string" }, name: { type: "string" }, domain: { type: "string" }, out: { type: "string" },
+      brief: { type: "boolean" }, md: { type: "boolean" }, json: { type: "boolean" }, full: { type: "boolean" }, fresh: { type: "boolean" }, anyway: { type: "boolean" }, redirect: { type: "string" }, scopes: { type: "string" }, name: { type: "string" }, domain: { type: "string" }, out: { type: "string" },
       install: { type: "boolean" }, global: { type: "boolean" }, force: { type: "boolean" }, "no-motion": { type: "boolean" }, help: { type: "boolean", short: "h" }, version: { type: "boolean", short: "v" },
     } });
   } catch (e) { console.error(`${(e as Error).message}\nRun authready --help to see the options.`); process.exit(2); }
@@ -57,8 +58,13 @@ if (f["no-motion"]) io.motion = false;
 if (f.json || f.md || f.brief) io.pretty = false;
 const need = (v: string, what: string) => { if (!v.trim()) throw new Fail(what, 2); return v.trim(); };
 
-async function find(q: string, p?: ReturnType<typeof progress>, stop?: AbortSignal): Promise<Contract> {
-  if (!f.fresh) { const have = await saved(q); if (have) return have; }
+async function find(q: string, p?: ReturnType<typeof progress>, stop?: AbortSignal, sure = !!f.anyway): Promise<Contract> {
+  if (!f.fresh) {
+    const have = await saved(q);
+    if (have) return have;
+    const near = sure ? [] : close(q);
+    if (near.length) { p?.end(false); throw new Fail(`We don't know an app called "${q}". Did you mean:`, 3, { typo: true, options: near.map((name) => ({ query: name, name, about: "in Composio's catalogue" })), researchAnyway: `authready guide ${JSON.stringify(q)} --anyway` }); }
+  }
   p ||= progress(q);
   let slug: string;
   try { slug = await research(q, !!f.fresh, p.on, stop); p.end(true); } catch (e) { p.end(false); throw e; }
@@ -97,7 +103,7 @@ const full = () => io.pretty && !!process.stdin.isTTY;
 function inputs(g: Guide) {
   const redirect = f.redirect?.trim() || callback(g, yours());
   if (f.redirect) {
-    const note = redirectProblem(redirect);
+    const note = redirectProblem(redirect, { name: g.app.name, slug: g.slug.replace(/-live$/, "") });
     if (!URL.canParse(redirect)) throw new Fail(`--redirect: ${note}`, 2);
     if (note) console.error(`Note: ${note}`);
   }
@@ -121,7 +127,7 @@ async function stuck(q: string, message: string) {
   const text = redact(message === "-" || (!message && !process.stdin.isTTY) ? readFileSync(0, "utf8") : message);
   if (text.trim().length < 6) throw new Fail('Add the error or the reviewer\'s message, such as: authready stuck slack "invalid_redirect_uri"', 2);
   const g = await saved(q);
-  if (!g) throw new Fail(`There is no guide for "${q}" yet. Run: authready guide "${q}"`);
+  if (!g) throw new Fail(`There is no guide for "${q}" yet. ${close(q)[0] ? `Did you mean ${close(q)[0]}?` : `Run: authready guide "${q}"`}`);
   const p = io.pretty ? progress(`that ${g.app.name} problem`) : null;
   if (!p) console.error("Looking into it. This takes about 20 seconds.");
   try {
@@ -158,9 +164,9 @@ async function app(start?: string, at?: number | "next") {
     return ["", `  ${bold(last.app.name)}  ${n === all ? green(`all ${all} steps done`) : dim(`${n} of ${all} steps done`)}`, `  ${dim(n === all ? "Open it again:" : "Carry on:")} ${blue(`${self} ${n === all ? "guide" : "steps"} ${last.slug}`)}`, ""];
   });
   void update(pkg.version).then((v) => { if (v) news = `${amber(`Version ${v} is out.`)}\n${dim(viaNpx ? `npx -y "${BASE}/cli.tgz?v=${v}"` : `npm i -g ${BASE}/cli.tgz`)}`; });
-  const load = async (q: string) => {
+  const load = async (q: string, sure?: boolean) => {
     const p = progress(q, true), stop = new AbortController();
-    const c = await keys<Contract | null>(() => ({ id: "load", body: p.view(), foot: [dim("esc cancel")] }), (k) => { if (k.name === "escape") { stop.abort(); return null; } }, { tick: io.motion ? 80 : 1000, until: find(q, p, stop.signal) });
+    const c = await keys<Contract | null>(() => ({ id: "load", body: p.view(), foot: [dim("esc cancel")] }), (k) => { if (k.name === "escape") { stop.abort(); return null; } }, { tick: io.motion ? 80 : 1000, until: find(q, p, stop.signal, sure) });
     return c && { g: fromContract(c), note: p.live() ? p.total() : "" };
   };
   let ask1 = start;
@@ -171,9 +177,9 @@ async function app(start?: string, at?: number | "next") {
     let got: Awaited<ReturnType<typeof load>> = null;
     try { got = await load(q); } catch (e) {
       const options = e instanceof Fail && e.code === 3 ? (e.extra.options as { query: string; name: string; about: string }[]) : null;
-      const id = options && await menu("Which one do you mean?", options.map((o) => ({ id: o.query, name: clean(o.name), about: o.about })));
+      const id = options && await menu((e as Fail).extra.typo ? `We don't know "${clean(q)}". Did you mean:` : "Which one do you mean?", [...options.map((o) => ({ id: o.query, name: clean(o.name), about: o.about })), ...((e as Fail).extra.typo ? [{ id: q, name: "None of these", about: "research what I typed" }] : [])]);
       if (!options) problem = wrap((e as Error).message, Math.min(io.width - 4, 76)).join("\n");
-      if (id) try { got = await load(id); } catch (x) { problem = (x as Error).message; }
+      if (id) try { got = await load(id, true); } catch (x) { problem = (x as Error).message; }
     }
     if (!got) continue;
     const { g: raw, note } = got;
@@ -204,6 +210,7 @@ async function app(start?: string, at?: number | "next") {
 async function steps(words: string[]) {
   const n = words.length > 1 && /^\d+$/.test(words.at(-1)!) ? Number(words.pop()) : undefined;
   const q = need(words.join(" "), "Add an app, such as: authready steps slack");
+  if (n === undefined && words.length > 1 && !known(q) && (known(words.slice(0, -1).join(" ")) || await saved(words.slice(0, -1).join(" "))) && !(await saved(q))) throw new Fail(`"${words.at(-1)}" is not a step number. Try: authready steps ${words.slice(0, -1).join(" ")} 2`, 2);
   if (full() && !f.json) return app(q, n === undefined ? "next" : n - 1);
   const g = mine(await find(q));
   if (n !== undefined && !g.steps[n - 1]) throw new Fail(`${g.app.name} has steps 1 to ${g.steps.length}.`, 2);
@@ -237,6 +244,10 @@ async function main() {
   if (cmd === "prep") { const [app = "", item] = rest; return prep(mine(await find(need(app, "Add an app, such as: authready prep slack"))), item); }
   if (cmd === "steps") return steps(rest);
   if (cmd === "stuck") { const [app = "", ...msg] = rest; return stuck(need(app, 'Add an app and a message, such as: authready stuck slack "invalid_redirect_uri"'), msg.join(" ")); }
+  if (cmd !== "guide") {
+    const wrong = notCommand(args);
+    if (wrong) throw new Fail(wrong, 2);
+  }
   return guide(need((cmd === "guide" ? rest : args).join(" "), "Add an app, such as: authready guide slack"));
 }
 
@@ -246,6 +257,6 @@ main().then(() => { process.exitCode ||= 0; }, (e: Error) => {
   leave();
   const known = e instanceof Fail, code = known ? e.code : 1, options = known ? (e.extra.options as { query: string; about: string }[] | undefined) : undefined;
   if (f.json) print(JSON.stringify({ error: e.message, code, ...(known ? e.extra : {}) }, null, 2));
-  else console.error([`${io.pretty ? `\n  ${red("✕")} ` : "Error: "}${e.message}`, ...(options || []).map((o) => `  ${amber(JSON.stringify(o.query))}  ${dim(o.about)}`)].join("\n"));
+  else console.error([`${io.pretty ? `\n  ${red("✕")} ` : "Error: "}${e.message}`, ...(options || []).map((o) => `  ${amber(JSON.stringify(o.query))}  ${dim(o.about)}`), ...(known && e.extra.researchAnyway ? [`Or research it as typed: ${e.extra.researchAnyway}`] : [])].join("\n"));
   process.exitCode = code;
 });

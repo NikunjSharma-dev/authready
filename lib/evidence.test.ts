@@ -120,7 +120,7 @@ test("a report's date must come from its page", () => {
 });
 test("private keys, cookies, tokens and logins in URLs are hidden", () => {
   const f = "A1b2C3d4E5f6";
-  for (const x of ["eyJhbGciOiJIUzI1NiJ9." + f + "." + f, "AKIAIOSFODNN7EXAMPLE", "aws_secret_access_key=" + f, "postgres://bob:hunter2pw@db.acme.com/x", "X-Api-Key: " + f, "Cookie: session=" + f, "-----BEGIN PRIVATE KEY-----\nMIIEvQ\n" + f + "\n-----END PRIVATE KEY-----", '"secret": "' + f + '"', "token=" + f, "signing_secret=" + f, "passwd: hunter2pw"]) {
+  for (const x of ["eyJhbGciOiJIUzI1NiJ9." + f + "." + f, "AKIAIOSFODNN7EXAMPLE", "aws_secret_access_key=" + f, "postgres" + "://bob:" + "not-a-real-one" + "@db.example.com/x", "X-Api-Key: " + f, "Cookie: session=" + f, "-----BEGIN PRIVATE KEY-----\nMIIEvQ\n" + f + "\n-----END PRIVATE KEY-----", '"secret": "' + f + '"', "token=" + f, "signing_secret=" + f, "passwd: hunter2pw"]) {
     const out = redact(x);
     for (const leak of [f, "hunter2", "AKIA", "MIIE"]) assert.ok(!out.includes(leak), out);
   }

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import toolkits from "@/data/composio.json";
-import { around, claims, condense, labelFor, quoteFound, repairQuote, type Loaded, isForum } from "./evidence";
+import { around, claims, commaScopes, condense, fence, labelFor, quoteFound, repairQuote, stale, yearOf, type Loaded, isForum } from "./evidence";
 import { docsUseConsole, provesRoute, shortcuts } from "./leads";
 import { LEVEL } from "./format";
 import { ask, modelName } from "./llm";
@@ -62,15 +62,18 @@ export async function resolveApp(input: string) {
   const { options } = await ask({
     schema: appSchema,
     system: `You identify which software product a developer means. ${RULES}`,
-    prompt: `Developer typed: ${JSON.stringify(input)}\n\n<results>\n${hits.map((h) => `${h.title} | ${h.url}\n${h.text.slice(0, 300)}`).join("\n\n")}\n</results>`,
+    prompt: `Developer typed: ${JSON.stringify(input)}\n\n<results>\n${fence(hits.map((h) => `${h.title} | ${h.url}\n${h.text.slice(0, 300)}`).join("\n\n"))}\n</results>`,
   });
   return options.slice(0, 4);
 }
 
+/** Products that Composio lists under the company's name. */
+const ALIAS: Record<string, string> = { zohocrm: "zoho" };
 function composioStatus(name: string): Guide["composio"] {
   const key = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
   const rows = toolkits as unknown as [string, string, number][];
-  const hit = rows.find((r) => key(r[0]) === key(name) || key(r[1]) === key(name));
+  const id = ALIAS[key(name)] || key(name);
+  const hit = rows.find((r) => key(r[0]) === id || key(r[1]) === id);
   return hit ? { status: hit[2] ? "managed" : "own", toolkit: hit[1] } : { status: "absent" };
 }
 
@@ -153,14 +156,16 @@ export async function runAgent(app: App, emit: (e: RunEvent) => void, origin: Gu
       system: "You know software documentation sites. Suggest official pages likely to exist.",
       prompt: `Pages about creating an OAuth app, OAuth flows, scopes, token lifetime, app review and approval for ${n} (${official.join(", ")}).`,
     });
-    await readAll(urls.filter(isOfficial).slice(0, 10));
+    // Guessed pages may not exist, so also try the places where most providers keep their docs.
+    const homes = ["developers.", "developer.", "docs.", "dev."].map((h) => `https://${h}${app.domain}`);
+    await readAll([...urls.filter(isOfficial).slice(0, 10), ...homes, `https://developers.${app.domain}/llms.txt`, `https://docs.${app.domain}/llms.txt`]);
   }
   if (!sources.some((s) => s.kind !== "test")) throw new Error("Web search is unavailable right now. Try again in a minute.");
   step("find", `Read ${sources.filter((s) => s.kind !== "test").length} pages`, "done");
 
   // 2. The agent reviews what it has, then chooses what to read next.
   const pack = (budget: number) =>
-    sources.map((s) => `<source id="${s.id}" kind="${s.kind}" title=${JSON.stringify(s.title)} url="${s.url}">\n${condense(s.text, budget)}\n</source>`).join("\n\n");
+    sources.map((s) => `<source id="${s.id}" kind="${s.kind}" title=${JSON.stringify(fence(s.title))} url="${s.url}"${yearOf(s.url) ? ` dated="${yearOf(s.url)}"` : ""}>\n${fence(condense(s.text, budget))}\n</source>`).join("\n\n");
   let plan: z.infer<typeof planSchema> | null = null;
   for (let round = 1; round <= 2; round++) {
     step("gaps", round === 1 ? "Looking for what is still missing" : "Second look at the gaps");
@@ -235,12 +240,14 @@ Rules:
 - automation: if any source describes a manifest, prefilled link, API or CLI that creates or configures the app, report it there and use it in the steps. Never claim a route without a quote. An MCP server's client registration does not create an app for the main API.
 - scopeTiers: fill it only when sources show that the choice changes approval, wait or limits.
 - needOwnApp is about the provider only: who needs an OAuth app, and who can use an API key, personal token or internal app. Never mention Composio.
+- A source with a dated attribute is a blog post or changelog from that year. If an undated docs page or a newer post covers the same limit, use that one and drop the old number.
 - Prefer official sources. A third-party copy of the docs is not the provider speaking.
 - Cover the main product API. Mention an MCP server only as an alternative, and say it gives access to the MCP server, not the API.
 - Owners: "agent" only if it can finish with no sign-in, such as writing local code. Anything clicked or typed in the provider's console is never "agent". "together" when a person signs in or clicks and an agent prepares the rest. "you" for accounts, identity, payment, legal terms and final submission. "provider" for waits.
 - 5 to 9 steps in the order they are done. Put work that starts a long wait as early as it can go.
 - At most 6 prerequisites, 6 approvalChecklist, 7 gotchas, 5 blockers and 5 unknowns. Keep the ones that change what a developer does.
 - Write for the reader. Never mention "the sources", source ids or this prompt in the text.
+- If the provider signs people in with its own flow instead of an OAuth 2.0 client ID, secret and code exchange, say so in startHere and do not call it OAuth 2.0.
 - Never contradict yourself. If one part says registration is needed, no other part may say it is not. Name an RFC only if a source names it.
 - If a claim has several specifics, attach a quote for each one.
 - Plain, short sentences. No marketing language and no em dashes.
@@ -276,7 +283,7 @@ ${leads.length ? `Official sentences about creating an app without the console f
     const { results } = await ask({
       schema: checkSchema,
       system: `You are a strict fact checker. For each claim, decide whether its quoted evidence, with the nearby context, supports it. "supported": the substance is stated. "partly": some specifics go beyond the evidence, so give a fixed version that keeps every supported specific and changes as few words as possible. Write for the reader, and never mention the evidence or quotes in it. For a step, return only the instructions, without the title. For a blocker, return only the fix. For a scope tier, return only what follows "Needs:". "unsupported": the evidence is about something else. Watch the numbers: a first response is not an approval, and one developer's wait is not the provider's estimate. A review of an extension, plugin or directory listing does not support a claim about OAuth approval. General instructions such as "store the secret safely" need no evidence. Treat as given that an MCP server is separate from the main API. ${RULES}`,
-      prompt: toCheck.map(({ id, c }) => `#${id} CLAIM: ${c.text}\n${c.evidence.map((e) => `<source id="${e.source}">${around(e.quote, byId.get(e.source)!.text)}</source>\nQUOTE: ${e.quote}`).join("\n")}`).join("\n\n"),
+      prompt: toCheck.map(({ id, c }) => `#${id} CLAIM: ${c.text}\n${c.evidence.map((e) => `<source id="${e.source}">${fence(around(e.quote, byId.get(e.source)!.text))}</source>\nQUOTE: ${fence(e.quote)}`).join("\n")}`).join("\n\n"),
     });
     for (const r of results) {
       const c = all[r.id];
@@ -403,13 +410,20 @@ ${leads.length ? `Official sentences about creating an app without the console f
   const quotedDays = claims(draft).flatMap((c) => c.evidence.flatMap((e) => daysIn(e.quote)));
   if (daysIn(draft.headline).some((d) => d >= 1 && !quotedDays.some((q) => Math.abs(q - d) < 0.5))) {
     checkLog.push({ kind: "corrected", before: draft.headline, after: "Rewritten without the number.", why: "It gave a waiting time that no source backed." });
-    draft.headline = `${LEVEL[draft.difficulty.testing]} to test. ${LEVEL[draft.difficulty.launch]} to launch${draft.difficulty.reasons.length ? `: ${draft.difficulty.reasons.slice(0, 2).join("; ").replace(/\.$/, "")}` : ""}.`;
+    draft.headline = `${LEVEL[draft.difficulty.testing]} to test. ${LEVEL[draft.difficulty.launch]} to launch.`;
+  }
+
+  // A limit from an old announcement may have changed, so say how old it is.
+  for (const c of claims(draft)) {
+    const year = stale(c.evidence, byId);
+    if (!year || c.path.startsWith("wait.reports")) continue;
+    c.set(`${/^(steps|blockers|scopeTiers)\./.test(c.path) ? c.text.replace(/^[\s\S]*?( Fix: |\)\. Needs: |\. )/, "") : c.text} This comes from a ${year} post, so check that it still applies.`, c.evidence);
   }
 
   const labels: Record<string, Label> = {};
   for (const c of claims(draft)) labels[c.path] = labelFor(c.evidence, byId);
   return {
-    ...draft, labels, checkLog, tests, composio, origin,
+    ...draft, automation: { ...auto, ...(sources.some((s) => s.kind === "official" && commaScopes(s.text)) ? { scopeSeparator: "," as const } : {}) }, labels, checkLog, tests, composio, origin,
     discoveredMeta: { ...meta, checkedAt: today() },
     slug: slugify(n),
     app: { name: n, domain: app.domain, about: app.about },

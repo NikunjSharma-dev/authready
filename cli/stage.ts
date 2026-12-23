@@ -63,7 +63,8 @@ export function keys<T>(view: (p: number) => View, on: (k: Key, ch: string) => T
   return new Promise((done, fail) => {
     const end = () => { clearTimeout(frame); input.off("keypress", press); out.off("resize", draw); };
     const press = (ch: string | undefined, k: Key) => {
-      if (k.ctrl && (k.name === "c" || k.name === "d")) {
+      if (k.ctrl && k.name === "d") { end(); quit(); }
+      if (k.ctrl && k.name === "c") {
         if (Date.now() - warned < 1500) { end(); quit(); }
         warned = Date.now(); draw(); setTimeout(() => { if (warned && Date.now() - warned >= 1500) { warned = 0; if (input.listeners("keypress").includes(press)) draw(); } }, 1550).unref();
         return;

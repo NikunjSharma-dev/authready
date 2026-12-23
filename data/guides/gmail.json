@@ -33,7 +33,7 @@
     "minDays": 10,
     "maxDays": 42,
     "documented": {
-      "text": "Google says sensitive scope review (such as send only) can take up to 10 days, and lists 6 weeks for restricted scope review (such as reading mail).",
+      "text": "Google says sensitive scope review (such as send only) takes up to 10 days on one page and 10 business days on another. It lists 6 weeks for restricted scope review (such as reading mail).",
       "evidence": [
         {
           "source": "S12",
@@ -42,6 +42,10 @@
         {
           "source": "S3",
           "quote": "An additional Security assessment is required to demonstrate a minimum level of capability in handling data securely and deleting user data upon user request. | 6 weeks"
+        },
+        {
+          "source": "S3",
+          "quote": "the Additional Requirements for Specific API Scopes. | 10 Business days"
         }
       ]
     },
@@ -123,8 +127,13 @@
       "blocker": true
     },
     {
-      "text": "For restricted scopes, your app must fit a permitted application type.",
-      "evidence": [],
+      "text": "For restricted scopes, your app must fit an application type that Google permits for Gmail.",
+      "evidence": [
+        {
+          "source": "S17",
+          "quote": "Certain application types can access restricted scopes for each product."
+        }
+      ],
       "blocker": true
     },
     {
@@ -582,7 +591,7 @@
     "prerequisites.0": "documented",
     "prerequisites.1": "documented",
     "prerequisites.2": "documented",
-    "prerequisites.3": "unverified",
+    "prerequisites.3": "documented",
     "prerequisites.4": "documented",
     "steps.0": "documented",
     "steps.1": "documented",
@@ -613,7 +622,8 @@
     "wait.reports.0": "reported",
     "wait.reports.1": "reported",
     "scopeTiers.0": "documented",
-    "scopeTiers.1": "documented"
+    "scopeTiers.1": "documented",
+    "scopeTiers.2": "documented"
   },
   "checkLog": [
     {
@@ -848,7 +858,8 @@
     "notes": [
       "The 7-day refresh token expiry in Testing and the limit of 100 refresh tokens per account match Google's OAuth page.",
       "gmail.send is listed as sensitive and gmail.readonly as restricted on Google's scope page.",
-      "Not rechecked: security assessment prices. Ask an assessor for a quote."
+      "Not rechecked: security assessment prices. Ask an assessor for a quote.",
+      "Added every Gmail scope from Google's scope page, except those for Workspace add-ons, and noted that Google gives both 10 days and 10 business days for sensitive scopes."
     ]
   },
   "automation": {
@@ -864,12 +875,26 @@
   },
   "scopeTiers": [
     {
+      "tier": "Non-sensitive",
+      "lets": "Sees and edits labels only",
+      "scopes": [
+        "gmail.labels"
+      ],
+      "needs": "Basic app verification only.",
+      "evidence": [
+        {
+          "source": "S18",
+          "quote": "These scopes provide the smallest scope of authorization and only require basic OAuth App Verification"
+        }
+      ]
+    },
+    {
       "tier": "Sensitive",
       "lets": "Sends mail but cannot read the inbox",
       "scopes": [
         "gmail.send"
       ],
-      "needs": "Google reviews the scope. Its docs say up to 10 days.",
+      "needs": "Google reviews the scope. Its docs say up to 10 days on one page and 10 business days on another.",
       "evidence": [
         {
           "source": "S12",
@@ -879,10 +904,16 @@
     },
     {
       "tier": "Restricted",
-      "lets": "Reads, drafts or changes mail",
+      "lets": "Reads, drafts or changes mail and settings",
       "scopes": [
         "gmail.readonly",
-        "gmail.modify"
+        "gmail.compose",
+        "gmail.modify",
+        "gmail.metadata",
+        "gmail.insert",
+        "gmail.settings.basic",
+        "gmail.settings.sharing",
+        "https://mail.google.com/"
       ],
       "needs": "Restricted scope review plus an outside security assessment. Google lists 6 weeks.",
       "evidence": [

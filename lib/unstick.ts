@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { claims, condense, isForum, labelFor, quoteFound, type Loaded } from "./evidence";
+import { claims, condense, fence, isForum, labelFor, quoteFound, type Loaded } from "./evidence";
 import { ask } from "./llm";
 import { readPage, search, type Hit } from "./net";
 import { redact } from "./redact";
@@ -42,7 +42,7 @@ export async function unstick(g: Guide, raw: string): Promise<Answer | null> {
   const aim = await ask({
     schema: aimSchema,
     system: `You help developers who are stuck setting up or getting approval for an OAuth app. ${RULES}`,
-    prompt: `Provider: ${g.app.name} (${g.app.domain})\n<problem>\n${problem}\n</problem>`,
+    prompt: `Provider: ${g.app.name} (${g.app.domain})\n<problem>\n${fence(problem)}\n</problem>`,
   });
   if (aim.kind === "unrelated") return null;
 
@@ -86,9 +86,9 @@ export async function unstick(g: Guide, raw: string): Promise<Answer | null> {
 - Plain, short sentences. No em dashes. Never mention "the sources" or source ids.
 ${RULES}`,
     prompt: `Provider: ${g.app.name} (${g.app.domain}). Today: ${day}. Type: ${aim.kind}.
-<problem>\n${problem}\n</problem>
+<problem>\n${fence(problem)}\n</problem>
 <guide>\n${[...g.gotchas.map((c) => c.text), ...g.approvalChecklist.map((c) => c.text), ...g.blockers.map((b) => `${b.symptom} ${b.fix}`)].join("\n")}\n</guide>
-${sources.map((s) => `<source id="${s.id}" kind="${s.kind}" title=${JSON.stringify(s.title)}>\n${condense(s.text, 7000)}\n</source>`).join("\n")}`,
+${sources.map((s) => `<source id="${s.id}" kind="${s.kind}" title=${JSON.stringify(fence(s.title))}>\n${fence(condense(s.text, 7000))}\n</source>`).join("\n")}`,
   });
 
   const byId = new Map(sources.map((s) => [s.id, s]));

@@ -9,7 +9,7 @@ let greeted = false;
 
 /** Search over Composio's catalogue as you type. Any other name goes to the live agent. */
 export async function ask(news: () => string[], open: { slug: string; done: number }[]): Promise<string | null> {
-  let q = "", at = 0;
+  let q = "", at = 0, warned = 0;
   type Row = { a: string; b: string; go: string };
   const begun: Row[] = open.slice(0, 5).map((o) => ({ a: o.slug[0].toUpperCase() + o.slug.slice(1).replace(/-/g, " "), b: grey(`${o.done} step${o.done === 1 ? "" : "s"} done`), go: o.slug }));
   const rows = (): Row[] => {
@@ -25,9 +25,9 @@ export async function ask(news: () => string[], open: { slug: string; done: numb
     // The list keeps its height, so the search box stays still while you type.
     const found = Array.from({ length: 7 }, (_, i) => { const r = list[i]; return r ? `  ${i === at ? blue("▌") : " "} ${i === at ? bold(pad(clip(r.a, 34), 36)) : pad(clip(r.a, 34), 36)}${r.b}` : ""; });
     return { id: "home", center: true, body: [...logo, `  ${line}`, `  ${blue("❯")} ${q ? `${clip(q, w - 4)}${blue("▏")}` : `${blue("▏")}${dim("App name or website")}`}`, `  ${line}`, "", ...(!q && begun.length ? [`  ${grey("Carry on")}`] : []), ...found, ...said.map((l) => `  ${l}`)],
-      foot: [dim(q ? "↑↓ choose   enter open   esc clear" : `${begun.length ? "↑↓ choose   enter open   " : "Type to search 1,089 apps   "}esc exit`)] };
+      foot: [Date.now() - warned < 3000 && !q ? bold("Press Esc again to exit") : dim(q ? "↑↓ choose   enter open   esc clear" : `${begun.length ? "↑↓ choose   enter open   " : "Type to search 1,089 apps   "}esc exit`)] };
   }, (k, ch) => {
-    if (k.name === "escape") { if (!q) return null; q = ""; at = 0; return; }
+    if (k.name === "escape") { if (!q) { if (Date.now() - warned < 3000) return null; warned = Date.now(); return; } q = ""; at = 0; return; }
     if (k.name === "return") return rows()[at]?.go;
     if (k.name === "down") { at = Math.max(0, Math.min(at + 1, rows().length - 1)); return; }
     if (k.name === "up") { at = Math.max(0, at - 1); return; }

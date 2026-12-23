@@ -12,7 +12,7 @@ type Props = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const g = await getGuide((await params).slug);
-  return g ? { title: `${g.app.name} OAuth app guide`, description: g.headline, openGraph: { title: `${g.app.name} OAuth app guide`, description: g.headline } } : { title: "Guide not found" };
+  return g ? { title: `${g.app.name} OAuth app guide`, description: g.headline, alternates: { canonical: `/g/${g.slug.replace(/-live$/, "")}` }, openGraph: { title: `${g.app.name} OAuth app guide`, description: g.headline, siteName: "AuthReady", type: "article" } } : { title: "Guide not found" };
 }
 
 export default async function Page({ params }: Props) {

@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { BIAS, composioLine, LABEL, LEVEL, mins, OWNER, waitNote, waitRows, waitText } from "@/lib/format";
 import type { Guide, Label } from "@/lib/schema";
+import { termsFor } from "@/lib/terms";
 import { personalise } from "@/lib/yours";
 import Composio from "./Composio";
 import Prepare from "./Prepare";
@@ -14,11 +15,11 @@ const web = (u?: string) => (u && /^https?:\/\//.test(u) ? u : undefined);
 
 export const Tick = ({ on }: { on: boolean }) => <svg className={`tick ${on ? "" : "off"}`} viewBox="0 0 16 16" aria-hidden><path d="M3.5 8.5l3 3 6-7" /></svg>;
 
-export function Copy({ text, children = "Copy", className = "copy" }: { text: string; children?: React.ReactNode; className?: string }) {
+export function Copy({ text, children = "Copy", className = "copy", what }: { text: string; children?: React.ReactNode; className?: string; /** Names the value for screen readers, because a page has many Copy buttons. */ what?: string }) {
   const [state, set] = useState<"" | "Copied" | "Copy failed">("");
   const [last, setLast] = useState("Copied");
   return (
-    <button type="button" className={className} onClick={async () => {
+    <button type="button" className={className} aria-label={what && `Copy ${what}`} onClick={async () => {
       let r: "Copied" | "Copy failed" = "Copied";
       try { await navigator.clipboard.writeText(text); } catch { r = "Copy failed"; }
       setLast(r); set(r);
@@ -83,15 +84,15 @@ export default function GuideView({ g: plain, live = false, children }: { g: Par
   return (
     <>
       <Head id={live ? undefined : "overview"} className={live ? "" : "ice"}>
-        <div className={live ? "" : "wrap"} style={{ paddingBlock: live ? 0 : "clamp(30px, 5vw, 56px) 36px" }}>
+        <div className={live ? "" : "wrap intro"} style={{ paddingBlock: live ? 0 : "clamp(30px, 5vw, 56px) 36px" }}>
           <h1 style={{ fontSize: live ? 32 : "clamp(34px, 5vw, 52px)" }}>{g.app?.name} OAuth app</h1>
           <p style={{ fontSize: 19, maxWidth: 720, marginTop: 14 }}>{g.headline}</p>
-          {children}
+          {children && <div className="acts">{children}</div>}
           <dl className="verdict">
             <div><dt>Getting it approved</dt><dd><p className="big">{d?.launch ? LEVEL[d.launch] : "…"}</p><p>{d?.testing ? `${LEVEL[d.testing]} to test with first users` : ""}</p></dd></div>
             <div><dt>Your hands-on work</dt><dd><p className="big">{h?.minMinutes != null && h.maxMinutes != null ? mins(h.minMinutes, h.maxMinutes) : "…"}</p><p>{g.fieldTest ? `Our estimate. A real run took ${g.fieldTest.minutes} min, ${g.fieldTest.stoppedAt}` : "Our estimate, not timed"}</p></dd></div>
             <div className={w?.kind && w.kind !== "none" && w.kind !== "unknown" ? "waits" : ""}><dt>Waiting on {g.app?.name || "them"}</dt><dd><p className="big">{waitText(w as Guide["wait"])}</p><p>{w?.kind === "partner" ? "Needs partner or business approval" : w?.kind === "review" ? "Review before full launch" : w?.kind === "none" ? "No review found for this route" : w?.kind === "unknown" ? "We found no clear answer" : ""}</p>{g.labels && waitNote(g as Guide) && <p style={{ marginTop: 4 }}>{waitNote(g as Guide)}</p>}</dd></div>
-            <div><dt>An agent can help with</dt><dd><p className="big">{work.length ? `${agentish} of ${work.length} steps` : "…"}</p><p>{work.length ? `${work.filter((s) => s?.owner === "agent").length} on its own, the rest with you` : ""}</p></dd></div>
+            <div><dt>An agent can help with</dt><dd><p className="big">{work.length ? `${agentish} of ${work.length} steps` : "…"}</p><p>{work.length ? `${work.filter((s) => s?.owner === "agent").length} on its own, the rest with you${steps.length > work.length ? `. ${steps.length - work.length === 1 ? "One more step is" : `${steps.length - work.length} more steps are`} waiting` : ""}` : ""}</p></dd></div>
           </dl>
           {steps.length > 1 && <>
             <div className="track" aria-label="Order of work">
@@ -105,6 +106,7 @@ export default function GuideView({ g: plain, live = false, children }: { g: Par
 
       <div className={live ? "" : "wrap"}>
         {!live && <YoursBar value={yours} onChange={setYours} />}
+        {!live && <details className="more words"><summary><h2>New to OAuth? The words in this guide</h2></summary><dl>{termsFor(g as Guide).map((t) => <div key={t.word}><dt>{t.word}</dt><dd>{t.means}</dd></div>)}</dl></details>}
         <div className="band cols">
           {g.needOwnApp?.text && <section><h2>Do you need your own app?</h2><div>{g.needOwnApp.text}<Evidence g={g} path="needOwnApp" ev={g.needOwnApp.evidence} /></div>{g.composio?.status && live && <p style={{ marginTop: 12 }}>{composioLine(g as Guide)} <a href="https://docs.composio.dev/toolkits/managed-auth" target="_blank" rel="noreferrer">Composio&apos;s list</a></p>}</section>}
           {g.beforeApproval?.text && <section><h2>What works before approval</h2><div>{g.beforeApproval.text}<Evidence g={g} path="beforeApproval" ev={g.beforeApproval.evidence} /></div></section>}
@@ -126,8 +128,8 @@ export default function GuideView({ g: plain, live = false, children }: { g: Par
               <h3>{i + 1}. {s.title}</h3>
               <div>{s.detail}<Evidence g={g} path={`steps.${i}`} ev={s.evidence} /></div>
               {s.ownerWhy && <p className="soft small">{s.ownerWhy}</p>}
-              {s.values?.map((v, j) => v?.value && <div className="val" key={j}><div><span className="soft">{v.label}</span><br /><code>{v.value}</code></div><Copy text={v.value} /></div>)}
-              {s.agentPrompt && <details className="prompt"><summary>Prompt for your coding agent</summary><pre>{s.agentPrompt}</pre><Copy text={s.agentPrompt}>Copy prompt</Copy></details>}
+              {s.values?.map((v, j) => v?.value && <div className="val" key={j}><div><span className="soft">{v.label}</span><br /><code>{v.value}</code></div><Copy text={v.value} what={v.label} /></div>)}
+              {s.agentPrompt && <details className="prompt"><summary>Prompt for your coding agent</summary><pre>{s.agentPrompt}</pre><Copy text={s.agentPrompt} what={`prompt for step ${i + 1}`}>Copy prompt</Copy></details>}
             </div>
           </article>)}
         </section>}

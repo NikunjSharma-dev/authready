@@ -21,6 +21,20 @@ export function quoteFound(quote: string, text: string) {
   return parts.length > 0 && parts.join("").length >= 12 && parts.every((p) => hay.includes(p));
 }
 
+/** The year in a dated address, such as a blog post or changelog entry. Normal docs pages have none. */
+export const yearOf = (url: string) => { const y = URL.canParse(url) && new URL(url).pathname.match(/\/(20\d\d)[-/]\d\d?(?=[-/]|$)/)?.[1]; return y ? Number(y) : null; };
+/** The year of the newest source, when every source behind a claim is a dated page at least two years old. */
+export function stale(ev: Evidence[], sources: Map<string, Source>, now = new Date().getFullYear()) {
+  const years = ev.map((e) => yearOf(sources.get(e.source)?.url || ""));
+  return years.length && years.every((y) => y !== null && y <= now - 2) ? Math.max(...(years as number[])) : null;
+}
+
+/** Slack, Linear and Zoho ask for commas between scopes. The OAuth standard is a space. */
+export const commaScopes = (text: string) => /\bcomma[- ](separated|delimited)[^.\n]{0,30}\bscopes?\b|\bscopes?\b[^.\n]{0,60}\b(separated|delimited) (by|with) (a )?commas?\b/i.test(text);
+
+/** Web text sits between tags in a prompt, so it must not be able to close one of them. */
+export const fence = (s: string) => s.replace(/<(?=\s*\/?\s*(source|results|problem|guide)\b)/gi, "‹");
+
 /** The text around a quote. Markdown and line breaks can hide an exact match, so fall back to its first words. */
 export function around(quote: string, text: string, before = 700, after = 900) {
   let i = text.toLowerCase().indexOf(quote.slice(0, 30).toLowerCase());
@@ -55,7 +69,7 @@ export function repairQuote(quote: string, text: string) {
 export function isForum(raw: string) {
   if (!URL.canParse(raw)) return false;
   const u = new URL(raw);
-  return /(community|communities|forums?|discuss|answers)\./.test(u.hostname) || /\/(community|communities|forums?|discuss|discussions?)(\/|$)/i.test(u.pathname);
+  return /(community(hub)?|communities|forums?|discuss|answers)\./.test(u.hostname) || /\/(community|communities|forums?|discuss|discussions?)(\/|$)/i.test(u.pathname);
 }
 
 type Node = { path: string; text: string; evidence: Evidence[]; set: (text: string | null, ev: Evidence[]) => void };

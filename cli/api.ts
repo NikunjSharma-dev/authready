@@ -1,12 +1,14 @@
 import catalogue from "../data/composio.json";
 import type { toContract } from "../lib/format";
+import { closeNames, edits, exact, nameKey as key, type Row } from "../lib/names";
 import type { Guide, RunEvent } from "../lib/schema";
 import type { Answer } from "../lib/unstick";
-import { cleanAll } from "./term";
+import { clean, cleanAll } from "./term";
 
 export const BASE = (process.env.AUTHREADY_URL || "https://authready-five.vercel.app").replace(/\/+$/, "");
+if (!/^https:\/\/|^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(BASE)) { console.error("AUTHREADY_URL must start with https://"); process.exit(2); }
 /** code 1: failed. 2: wrong usage. 3: the name fits several apps. */
-export class Fail extends Error { constructor(message: string, public code = 1, public extra: Record<string, unknown> = {}) { super(message); } }
+export class Fail extends Error { constructor(message: string, public code = 1, public extra: Record<string, unknown> = {}) { super(clean(String(message))); } }
 
 async function call(path: string, init: RequestInit = {}, ms = 25_000) {
   try { return await fetch(BASE + path, { ...init, signal: AbortSignal.timeout(ms) }); }
@@ -16,7 +18,7 @@ const post = (body: unknown): RequestInit => ({ method: "POST", headers: { "cont
 
 export type Contract = ReturnType<typeof toContract>;
 /** The public JSON puts the creation route under "protocol". The shared code expects a Guide. */
-export const fromContract = (c: Contract) => ({ ...c, discoveredMeta: c.protocol.discoveredMeta ?? undefined, automation: { route: c.protocol.route, summary: { text: c.protocol.mechanism, evidence: [] }, docUrl: c.protocol.docUrl, starterScopes: c.protocol.starterScopes } }) as unknown as Guide;
+export const fromContract = (c: Contract) => ({ ...c, discoveredMeta: c.protocol.discoveredMeta ?? undefined, automation: { route: c.protocol.route, summary: { text: c.protocol.mechanism, evidence: [] }, docUrl: c.protocol.docUrl, starterScopes: c.protocol.starterScopes, ...(c.protocol.scopeSeparator === "," ? { scopeSeparator: "," } : {}) } }) as unknown as Guide;
 
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 50);
 const host = (q: string) => (/^(https?:\/\/)?[\w-]+(\.[\w-]+)+(\/|$)/.test(q) ? q.replace(/^https?:\/\//, "").replace(/^www\./, "").split("/")[0].toLowerCase() : "");
@@ -79,15 +81,30 @@ export async function unstick(slug: string, problem: string): Promise<Answer> {
 }
 
 export type Hit = { name: string; toolkit: string; auth: "managed" | "own" };
-const key = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+const rows = catalogue as unknown as Row[];
+export const known = (q: string) => !!exact(q, rows);
+/** Names in the catalogue this was probably meant to be. */
+export const close = (q: string) => closeNames(q, rows).map((r) => r[0]);
 /** Composio's OAuth catalogue ships with the CLI, so search is instant and works offline. */
 export function search(q: string, max: number): Hit[] {
   const k = key(q);
   if (!k) return [];
   const rank = (n: string, id: string) => (key(n) === k ? 0 : key(n).startsWith(k) ? 1 : 2) * 10 + (/_MCP$/.test(id) ? 5 : 0);
-  return (catalogue as unknown as [string, string, number][]).filter((r) => key(r[0]).includes(k))
+  return rows.filter((r) => key(r[0]).includes(k))
     .sort((a, b) => rank(a[0], a[1]) - rank(b[0], b[1]) || a[0].length - b[0].length).slice(0, max)
     .map(([name, toolkit, m]) => ({ name, toolkit, auth: m ? "managed" : "own" }));
+}
+
+const COMMANDS = ["guide", "steps", "prep", "stuck", "search", "agent", "help"];
+/** "authready stpes slack" and "authready check gmail" are mistakes, not apps to research. Returns what to say, or nothing. */
+export function notCommand(words: string[]): string | null {
+  const [w, ...rest] = words, all = words.join(" ");
+  if (known(all)) return null;
+  const meant = COMMANDS.find((c) => edits(w.toLowerCase(), c) <= (c.length > 4 ? 2 : 1) && w[0]?.toLowerCase() === c[0]);
+  const app = rest.join(" ");
+  if (meant && (rest.length || edits(w.toLowerCase(), meant) === 1)) return `"${w}" is not a command. Did you mean: authready ${[meant, app].filter(Boolean).join(" ")}\nIf it is an app, run: authready guide ${JSON.stringify(all)}`;
+  if (app && known(app) && !close(all).length) return `"${w}" is not a command. Did you mean: authready guide ${app}\nIf "${all}" is an app, run: authready guide ${JSON.stringify(all)}`;
+  return null;
 }
 
 /** npx keeps the first copy it downloads for a URL, so an old version has to say that it is old. */

@@ -9,12 +9,17 @@ Checks were done on 23 December 2026. Each guide also lists its own endpoint tes
 | Slack | Review: 10 business days, then up to 10 weeks | Matches the [review guide](https://docs.slack.dev/slack-marketplace/slack-marketplace-review-guide) |
 | Slack | 10 active workspaces before listing | **Corrected.** Official rule. The agent had credited a developer report |
 | Slack | No approval wait | **Corrected.** True for unlisted apps, but those get [1 history request a minute and 15 messages](https://docs.slack.dev/changelog/2025/05/29/rate-limit-changes-for-non-marketplace-apps), so the guide now leads with the review time |
+| Slack | Scopes for reading message history | **Added** from the [method page](https://docs.slack.dev/reference/methods/conversations.history). Slack also wants commas between scopes, and our config used spaces |
+| Gmail | Sensitive scope review takes up to 10 days | **Corrected.** One Google page says 10 days and another says 10 business days. The guide now gives both |
+| Gmail | Restricted scopes | **Corrected.** The guide listed two. It now has the full list, except scopes for Workspace add-ons |
 | Gmail | Refresh tokens expire after 7 days in Testing | Matches [Google's OAuth page](https://developers.google.com/identity/protocols/oauth2) |
 | Gmail | 100 refresh tokens per account per client | Matches the same page |
 | Gmail | `gmail.send` sensitive, `gmail.readonly` restricted | Matches the [scope list](https://developers.google.com/workspace/gmail/api/auth/scopes) |
 | LinkedIn | Access tokens last 60 days | Matches [LinkedIn's docs](https://learn.microsoft.com/en-us/linkedin/shared/authentication/authorization-code-flow) |
 | LinkedIn | Development tier: 500 requests per app, 100 per member | Matches the [overview](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/community-management-overview) |
 | Linear | 24-hour access token, 30-day refresh token | Matches [Linear's docs](https://linear.app/developers/oauth-2-0-authentication) |
+| LinkedIn | The demo video must be narrated | **Corrected.** The review page only recommends it |
+| Linear | Retry a lost refresh within 30 minutes | **Corrected source.** It is in Linear's own docs. We had credited a third party |
 | DocuSign | Manual Go-Live review takes 24 to 48 hours | Matches [Docusign's page](https://developers.docusign.com/platform/go-live) |
 
 ## Could not verify
@@ -35,6 +40,29 @@ Checks were done on 23 December 2026. Each guide also lists its own endpoint tes
 - The model invented a report date for Pipedrive, a manifest route that does not exist, and a headline number for Notion. Code now rejects all three kinds.
 - "Research it again" showed an old copy of the guide. Fixed.
 - Bluesky was first reported as console only, because its login server is on `bsky.social` and the app is on `bsky.app`. The agent now also checks login hosts named on the pages it reads.
+
+## Unfamiliar apps on the live site
+
+On 23 December we picked ten apps with no ready guide and wrote three questions for each before running any of them: is approval needed, what limit applies before it, and one thing that trips developers up. Then we ran them on the public site. Our own testing had used up most of that day's 50 runs, so only six finished.
+
+| App | Time | Approval | Limit before approval | Trap |
+|---|---|---|---|---|
+| Spotify | 136 s | Right | **Wrong** | **Missed** who can apply for more users |
+| Strava | 51 s | Right | **Partly.** New apps start at 1 athlete. You raise that to 10 yourself | Right |
+| Discord | 47 s | Right | Right | Right |
+| TikTok | 71 s | Right | Right | Right |
+| Intercom | 47 s | Right | Right | Right |
+| QuickBooks | 132 s | Right | Right | **Missed** how long refresh tokens last |
+
+That is 14 of 18 right, 1 partly right and 3 wrong or missing. We read the Spotify, Strava and Discord pages ourselves. For TikTok, Intercom and QuickBooks we relied mostly on the quotes the agent saved, because their pages did not load for us.
+
+What went wrong, and what we changed afterwards:
+
+- **Spotify said 25 test users in one place and 5 in another.** Spotify's [current page](https://developer.spotify.com/personal/documentation/web-api/concepts/apps) says 5. The 25 came from a 2021 blog post. The agent now sees the year of dated posts and is told to prefer current docs. A claim that rests only on a post at least two years old says so.
+- **Strava's community site counted as Strava speaking.** It is now treated as a forum.
+- **Intercom's headline gave a different review time from the guide.** It came from a field with no source. That field no longer reaches the headline.
+
+We have not repeated the test on the public site since these changes.
 
 ## Reviews that are not OAuth approval
 

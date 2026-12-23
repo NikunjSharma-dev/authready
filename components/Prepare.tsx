@@ -36,7 +36,7 @@ export default function Prepare({ g, yours, onName }: { g: Guide; yours: Yours; 
   const [json, setJson] = useState(false);
   const i = { name: yours.name.trim() || "My agent", redirect: redirect.trim(), scopes };
   const example = redirect.includes("YOUR_DOMAIN");
-  const problem = redirectProblem(i.redirect);
+  const problem = redirectProblem(i.redirect, { name: g.app.name, slug: g.slug.replace(/-live$/, "") });
   const hint = example ? "Add your domain under Make it yours, or type the full URL here." : problem || (back === 1 ? needsOwnCallback(g) ? "Fine for testing. If you will submit for Google verification, use a callback on your own domain that forwards to Composio. The code is in the Composio section above, under Code and notes." : "Composio receives the user and stores the tokens for you." : readDomain(yours.domain) && typed === null ? "This is the URL your steps say to register. It must match your code exactly." : "This must match your code exactly.");
   const kit = PREFILL[g.slug.replace(/-live$/, "")];
   const made = kit?.build(i);
@@ -69,8 +69,8 @@ export default function Prepare({ g, yours, onName }: { g: Guide; yours: Yours; 
       <h2 style={{ marginBottom: 10 }}>Get it ready <em>before you sign in</em></h2>
       <div style={{ maxWidth: 720 }}><b>{ROUTE[a.route]}. </b>{a.summary.text}<Evidence g={g} path="automation" ev={a.summary.evidence} />{a.docUrl && <> <a href={a.docUrl} target="_blank" rel="noreferrer">Read the provider&apos;s page</a></>}</div>
       <div className="fields">
-        <div><label className="lab" htmlFor="app-name">App name</label><input id="app-name" className="field" value={yours.name} placeholder="My agent" maxLength={35} onChange={(x) => onName(x.target.value)} /></div>
-        <div><div className="lab-row"><label className="lab" htmlFor="scopes">Scopes</label>{scopes.length > 0 && <Copy text={scopes.join(" ")}>Copy scopes</Copy>}</div><Scopes value={scopes} onChange={setScopes} />{odd.length > 0 && <p className="hint" role="status">{odd.join(", ")} {odd.length > 1 ? "do" : "does"} not look like a {g.app.name} scope.</p>}</div>
+        <div><label className="lab" htmlFor="app-name">App name</label><input id="app-name" aria-label="App name for this config" className="field" value={yours.name} placeholder="My agent" maxLength={35} onChange={(x) => onName(x.target.value)} /></div>
+        <div><div className="lab-row"><label className="lab" htmlFor="scopes">Scopes</label>{scopes.length > 0 && <Copy text={scopes.join(a.scopeSeparator || " ")}>Copy scopes</Copy>}</div><Scopes value={scopes} onChange={setScopes} />{odd.length > 0 && <p className="hint" role="status">{odd.join(", ")} {odd.length > 1 ? "do" : "does"} not look like a {g.app.name} scope.</p>}</div>
         <div className="wide">
           <div className="lab-row"><span className="lab" id="back">Where do users return after they approve?</span><Copy text={i.redirect}>Copy URL</Copy></div>
           <div className="seg" role="radiogroup" aria-labelledby="back" style={{ "--at": back } as React.CSSProperties}>{BACK.map((b, n) => <label key={b.id}><input className="sr-only" type="radio" name="back" checked={back === n} onChange={() => { setBack(n); setTyped(null); }} />{b.name}</label>)}</div>
@@ -84,7 +84,7 @@ export default function Prepare({ g, yours, onName }: { g: Guide; yours: Yours; 
         <div className="pane" key={out.id}>
           <div className="pane-top"><p>{out.note}</p>
             {out.id === "config" && <div className="picks" role="radiogroup" aria-label="Format">{[".env", "JSON"].map((f, n) => <label key={f}><input className="sr-only" type="radio" name="format" checked={json === !!n} onChange={() => setJson(!!n)} />{f}</label>)}</div>}
-            <Copy className="btn alt" text={out.text}>Copy</Copy>
+            <Copy className="btn alt" text={out.text} what={out.name}>Copy</Copy>
           </div>
           <pre tabIndex={0} aria-label={out.name}>{out.text}</pre>
         </div>

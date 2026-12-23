@@ -39,15 +39,16 @@ export default function Composio({ g, yours }: { g: Guide; yours: Yours }) {
       <h2>{managed ? waits ? <>Ship today. <em>Switch when you&apos;re approved.</em></> : <>Ship today. <em>Switch when you want your own name.</em></> : <>App ready? <em>Plug it into Composio.</em></>}</h2>
       <p className="lead">{managed ? `Composio already runs a shared ${g.app.name} app. ${waits ? "Let users connect through it now, and take your own app through review in the background." : "Use it from day one, and move to your own app when you need other scopes, your own name or your own rate limits."}` : `Composio has the ${g.app.name} tools but no shared OAuth app, so users can connect only once yours exists. Composio then runs the sign-in, stores the tokens and refreshes them.`}</p>
       <Lanes managed={managed} work={mins(g.handsOn.minMinutes, g.handsOn.maxMinutes)} wait={/^\D*\d/.test(wait) ? `${wait} of review` : g.wait.kind === "partner" ? "Partner approval, time not published" : "Review, time not published"} waits={waits} />
-      <div className="val meet"><div><span className="soft">Callback URL to register with {g.app.name}</span><br /><code>{redirect}</code></div><Copy text={redirect} /></div>
+      <div className="val meet"><div><span className="soft">Callback URL to register with {g.app.name}</span><br /><code>{redirect}</code></div><Copy text={redirect} what="callback URL" /></div>
+      {own && <p className="hint">Use your own domain here, because Google checks it in review. Your page then forwards to Composio&apos;s callback.</p>}
       <details className="more"><summary>Code and notes for connecting it</summary><div className="split">
         <div>
-          <div className="val"><div><span className="soft">Toolkit</span><br /><code>{k.slug}</code></div><Copy text={k.slug} /></div>
+          <div className="val"><div><span className="soft">Toolkit</span><br /><code>{k.slug}</code></div><Copy text={k.slug} what="toolkit name" /></div>
           <ul className="list notes">{handoffNotes(g).map((n) => <li key={n}>{n}</li>)}</ul>
           <p className="links"><a href={LINKS.dashboard} target="_blank" rel="noreferrer">Create the auth config</a>{k.guide && <a href={k.guide} target="_blank" rel="noreferrer">Composio&apos;s {g.app.name} walkthrough</a>}<a href={k.page} target="_blank" rel="noreferrer">Toolkit docs</a>{managed && <a href={LINKS.move} target="_blank" rel="noreferrer">How to move users</a>}</p>
         </div>
         <div className="pane">
-          <div className="pane-top"><div className="picks" role="radiogroup" aria-label="Code to copy">{outputs.map((o) => <label key={o.id}><input className="sr-only" type="radio" name="composio-out" checked={pick === o.id} onChange={() => setPick(o.id)} />{o.name}</label>)}</div><Copy className="btn alt" text={out.text}>Copy</Copy></div>
+          <div className="pane-top"><div className="picks" role="radiogroup" aria-label="Code to copy">{outputs.map((o) => <label key={o.id}><input className="sr-only" type="radio" name="composio-out" checked={pick === o.id} onChange={() => setPick(o.id)} />{o.name}</label>)}</div><Copy className="btn alt" text={out.text} what={`${out.name} code`}>Copy</Copy></div>
           <pre key={out.id} tabIndex={0} aria-label={out.name}>{out.text}</pre>
           <p className="pane-foot">Follows <a href={LINKS.code} target="_blank" rel="noreferrer">Composio&apos;s docs</a>. We have not run it with a real app, and we never ask for your keys.</p>
         </div>

@@ -1,7 +1,7 @@
 import { COMPOSIO_CALLBACK, connectTs, FORWARD_URL, forwardRoute, handoffNotes, LINKS, needsOwnCallback, toolkit } from "./composio";
 import { authConfig, ROUTE } from "./prepare";
 import type { Draft, Guide, Label } from "./schema";
-import { longestReport } from "./wait";
+import { daysIn, longestReport } from "./wait";
 import { callback, NOBODY } from "./yours";
 
 export const LEVEL = ["", "Very easy", "Easy", "Moderate", "Hard", "Gated"];
@@ -19,7 +19,7 @@ export function waitText(w?: Partial<Draft["wait"]>): string {
   if (!w?.kind) return "…";
   if (w.kind === "none") return "None";
   if (w.kind === "unknown") return "Unclear";
-  if (w.maxDays == null) return w.minDays ? waitText({ kind: w.kind, minDays: w.minDays, maxDays: w.minDays }).replace(/^(\d+)/, "$1+") : "Not published";
+  if (w.maxDays == null) return w.minDays ? waitText({ kind: w.kind, minDays: w.minDays, maxDays: w.minDays }).replace(/^(\d+)/, "$1+") : [w.documented, w.notice].some((c) => c && daysIn(c.text).length) ? "No fixed time" : "Not published";
   const lo = w.minDays ?? w.maxDays, hi = w.maxDays;
   const cap = w.minDays == null ? "Up to " : "";
   if (hi < 1) return "Under a day";
@@ -54,7 +54,7 @@ function protocolLines(g: Guide) {
   const m = g.discoveredMeta, none = (s: string) => (m?.checkedAt ? s : "not checked for this guide");
   const rows: [string, string | undefined][] = [
     ["Route", g.automation.route],
-    ["Authorize URL", m?.authorizeUrl], ["Token URL", m?.tokenUrl], ["PKCE", m?.pkceMethods?.join(", ")], ["Scopes in the metadata", m?.scopesSupported?.join(", ")],
+    ["Authorize URL", m?.authorizeUrl], ["Token URL", m?.tokenUrl], ["PKCE", m?.pkceMethods?.join(", ")], ["Some scopes in the metadata", m?.scopesSupported?.join(", ")],
     ["Protected resource metadata (RFC 9728)", m?.protectedResourceUrl || none("not found")],
     ["Client ID Metadata Documents (CIMD)", m?.cimdSupported ? "advertised" : none("not advertised for the main API")],
     ["Dynamic client registration (RFC 7591)", m?.registrationEndpoint || none("not advertised for the main API")],
@@ -78,7 +78,7 @@ export function toContract(g: Guide) {
   return {
     schemaVersion: "1.1", slug, app,
     composio: { ...composio, ...(k ? { toolkitSlug: k.slug, toolkitUrl: k.page, setupGuideUrl: k.guide ?? null, callbackUrl: COMPOSIO_CALLBACK, callbackOnOwnDomainForReview: needsOwnCallback(g), authConfig: { type: "use_custom_auth", authScheme: "OAUTH2" } } : {}) }, origin, createdAt, ...(g.fieldTest ? { fieldTest: g.fieldTest } : {}),
-    protocol: { route: g.automation.route, mechanism: g.automation.summary.text, docUrl: g.automation.docUrl, starterScopes: g.automation.starterScopes, discoveredMeta: g.discoveredMeta ?? null },
+    protocol: { route: g.automation.route, mechanism: g.automation.summary.text, docUrl: g.automation.docUrl, starterScopes: g.automation.starterScopes, scopeSeparator: g.automation.scopeSeparator ?? " ", discoveredMeta: g.discoveredMeta ?? null },
     headline, startHere, needOwnApp, difficulty, handsOn, wait, scopeTiers, beforeApproval, consoleUrl, prerequisites, steps, approvalChecklist, gotchas, blockers, unknowns, tests, sources, labels, checkLog,
   };
 }
