@@ -73,6 +73,15 @@ export function overview(g: Guide, p = 1): string[] {
   const l = lanes(g, w, p);
   return ["", ...indent([...head, ...(l.length ? ["", ...l] : [])]), ""];
 }
+/** The same, without the name, cut to the rows that are free. The least important part goes first. */
+export function glance(g: Guide, p: number, rows: number): string[] {
+  const w = io.width - 4, l = lanes(g, w, p), start = wrap(g.startHere, w - 13);
+  const parts = [wrap(g.headline, Math.min(w, 88)), verdict(g, w), track(g, w, p), start.map((x, i) => (i ? " ".repeat(13) : `${on(HEX.deep, "#ffffff")(" START HERE ")} `) + x), l];
+  let left = rows;
+  const keep = new Set<number>();
+  for (const i of [1, 0, 2, 3, 4]) if (parts[i].length && parts[i].length + 1 <= left) { keep.add(i); left -= parts[i].length + 1; }
+  return indent(parts.flatMap((x, i) => (keep.has(i) ? ["", ...x] : [])));
+}
 export function stepBody(g: Guide, i: number, airy = false) {
   const s = g.steps[i], w = Math.min(io.width - 8, 92), who = `${tone[s.owner](OWNER[s.owner])}${s.minutes ? dim(`, about ${s.minutes} min`) : ""}`;
   const gap = airy ? [""] : [];

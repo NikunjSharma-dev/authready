@@ -40,9 +40,10 @@ export async function saved(q: string): Promise<Contract | null> {
 }
 
 /** Runs the live agent. Returns the slug of the finished guide. */
-export async function research(q: string, fresh: boolean, onEvent: (e: RunEvent) => void): Promise<string> {
+export async function research(q: string, fresh: boolean, onEvent: (e: RunEvent) => void, stop?: AbortSignal): Promise<string> {
   let r: Response;
   const quit = new AbortController();
+  stop?.addEventListener("abort", () => quit.abort());
   // The server sends a heartbeat every 10 seconds, so 40 silent seconds means it is gone.
   let quiet = setTimeout(() => quit.abort(), 40_000);
   try {

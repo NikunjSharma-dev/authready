@@ -9,21 +9,22 @@ import { redirectProblem, splitScopes } from "../lib/prepare";
 import { redact } from "../lib/redact";
 import type { Guide } from "../lib/schema";
 import { BASE, bySlug, Fail, fromContract, markdown, research, saved, search, unstick, update, type Contract } from "./api";
-import { ask, intro, menu, progress } from "./home";
+import { ask, menu, progress } from "./home";
 import { items } from "./prep";
 import { skill } from "./skill";
+import { enter, keys, leave, quit } from "./stage";
 import { amber, blue, bold, clean, dim, green, grey, guard, indent, io, pad, play, print, red, wrap } from "./term";
-import { answer, brief, details, next, overview, stepBody, stepList, url } from "./view";
-import { itemPages, sectionPages, stepPages, ticked, walk } from "./walk";
+import { answer, brief, details, glance, next, overview, stepBody, stepList, url } from "./view";
+import { begun, itemPages, sectionPages, stepPages, ticked, walk } from "./walk";
 
 const NPX = `npx -y ${BASE}/cli.tgz`;
 const viaNpx = process.env.npm_command === "exec";
 const HELP = `AuthReady: how hard a provider's OAuth app is, how long approval takes, and what to do next.
 
 Usage
-  authready                          Search and browse
+  authready                          Open the full-screen app
   authready <app>                    Same as: guide <app>
-  authready guide <app or website>   Open a guide, or research the app live if there is none
+  authready guide <app or website>   Open the app at a guide, or research the app live if there is none
   authready steps <app> [number]     Walk through the steps one at a time
   authready prep <app> [item]        Config and code: task, env, json, link, manifest, ts, py, ...
   authready stuck <app> "message"    Explain an error or a review rejection (use - to read stdin)
@@ -32,7 +33,7 @@ Usage
 
 Options
   --brief, --md, --json   Output for guide. Piped output is Markdown unless you say otherwise
-  --full                  Show every section of a guide in the terminal
+  --full                  Print every section of a guide instead of opening the app
   --fresh                 Research the app again, even if a guide exists
   --redirect <url>  --scopes "a b"  --name <app name>  --out <file>   For prep
   --global, --force       For agent --install, and --out over an existing file
@@ -53,11 +54,11 @@ if (f["no-motion"]) io.motion = false;
 if (f.json || f.md || f.brief) io.pretty = false;
 const need = (v: string, what: string) => { if (!v.trim()) throw new Fail(what, 2); return v.trim(); };
 
-async function find(q: string): Promise<Contract> {
+async function find(q: string, p?: ReturnType<typeof progress>, stop?: AbortSignal): Promise<Contract> {
   if (!f.fresh) { const have = await saved(q); if (have) return have; }
-  const p = progress(q);
+  p ||= progress(q);
   let slug: string;
-  try { slug = await research(q, !!f.fresh, p.on); p.end(true); } catch (e) { p.end(false); throw e; }
+  try { slug = await research(q, !!f.fresh, p.on, stop); p.end(true); } catch (e) { p.end(false); throw e; }
   const g = await bySlug(slug);
   if (!g) throw new Fail("The guide was written but could not be opened. Run the command again.");
   return g;
@@ -71,14 +72,16 @@ function save(file: string, text: string) {
 }
 
 async function guide(q: string) {
+  if (full() && !f.full) return app(q);
   const c = await find(q), g = fromContract(c);
   if (f.json) return print(JSON.stringify(c, null, 2));
   if (f.brief) return print(brief(g).replaceAll("authready prep", `${viaNpx ? NPX : "authready"} prep`).replaceAll("authready guide", `${viaNpx ? NPX : "authready"} guide`));
   if (f.md || !io.pretty) return print(await markdown(g.slug));
-  await show(g);
+  await play((p) => overview(g, p), 750);
   if (f.full) { print([...stepList(g), ...details(g)]); print(indent([dim(`Sources: ${url(g)}`), ""])); } else print(next(g));
 }
-const show = (g: Guide) => play((p) => overview(g, p), 750);
+/** A person at a keyboard gets the full-screen app. Pipes and agents get text. */
+const full = () => io.pretty && !!process.stdin.isTTY;
 
 function inputs(g: Guide) {
   const redirect = f.redirect?.trim() || "https://YOUR_DOMAIN/oauth/callback";
@@ -132,42 +135,63 @@ function open(link: string) {
   spawn(cmd, a, { stdio: "ignore", detached: true }).on("error", () => print(link)).unref();
 }
 
-async function home() {
-  const late = update(pkg.version);
-  await intro();
-  const v = await late;
-  if (v) print(["", `  ${amber(`Version ${v} is out.`)} ${dim(`Get it with: ${viaNpx ? `npx -y "${BASE}/cli.tgz?v=${v}"` : `npm i -g ${BASE}/cli.tgz`}`)}`]);
+/** The full-screen app. It can open at the search, at a guide, or at one step. */
+async function app(start?: string, at?: number | "next") {
+  let last: Guide | null = null, news = "", problem = "";
+  const me = viaNpx ? `npx -y "${BASE}/cli.tgz?v=${pkg.version}"` : "authready";
+  enter(() => {
+    if (!last) return [];
+    const n = ticked(last).size, all = last.steps.length;
+    return ["", `  ${bold(last.app.name)}  ${n === all ? green(`all ${all} steps done`) : dim(`${n} of ${all} steps done`)}`, `  ${dim(n === all ? "Open it again:" : "Carry on:")} ${blue(`${me} ${n === all ? "guide" : "steps"} ${last.slug}`)}`, ""];
+  });
+  void update(pkg.version).then((v) => { if (v) news = `${amber(`Version ${v} is out.`)}\n${dim(viaNpx ? `npx -y "${BASE}/cli.tgz?v=${v}"` : `npm i -g ${BASE}/cli.tgz`)}`; });
+  const load = async (q: string) => {
+    const p = progress(q, true), stop = new AbortController();
+    const c = await keys<Contract | null>(() => ({ id: "load", body: p.view(), foot: [dim("esc cancel")] }), (k) => { if (k.name === "escape") { stop.abort(); return null; } }, { tick: io.motion ? 80 : 1000, until: find(q, p, stop.signal) });
+    return c && { g: fromContract(c), note: p.live() ? p.total() : "" };
+  };
+  let ask1 = start;
   for (;;) {
-    const q = await ask();
-    if (!q) return;
-    let g: Guide;
-    try { g = fromContract(await find(q)); } catch (e) {
+    const q: string | null = ask1 ?? await ask(() => (problem ? [red(problem)] : news ? [news] : []), begun());
+    if (!q) quit();
+    ask1 = undefined; problem = "";
+    let got: Awaited<ReturnType<typeof load>> = null;
+    try { got = await load(q); } catch (e) {
       const options = e instanceof Fail && e.code === 3 ? (e.extra.options as { query: string; name: string; about: string }[]) : null;
-      if (!options) { print(["", `  ${red("✕")} ${(e as Error).message}`]); continue; }
-      const id = await menu("Which one do you mean?", options.map((o) => ({ id: o.query, name: clean(o.name), about: o.about })));
-      if (!id) continue;
-      try { g = fromContract(await find(id)); } catch (x) { print(["", `  ${red("✕")} ${(x as Error).message}`]); continue; }
+      const id = options && await menu("Which one do you mean?", options.map((o) => ({ id: o.query, name: clean(o.name), about: o.about })));
+      if (!options) problem = wrap((e as Error).message, Math.min(io.width - 4, 76)).join("\n");
+      if (id) try { got = await load(id); } catch (x) { problem = (x as Error).message; }
     }
-    await show(g);
+    if (!got) continue;
+    const { g, note } = got;
+    last = g;
+    if (typeof at === "number" && !g.steps[at]) throw new Fail(`${g.app.name} has steps 1 to ${g.steps.length}.`, 2);
+    let to: string | null = at === undefined ? "" : "steps", ms = 750;
     for (;;) {
-      const n = ticked(g).size;
-      const to = await menu(g.app.name, [{ id: "steps", name: n && n < g.steps.length ? "Carry on" : "Start the steps", about: n ? `${n} of ${g.steps.length} done` : `${g.steps.length} steps, one at a time` }, { id: "more", name: "Requirements", about: "waiting times, scopes, traps and blockers" }, { id: "prep", name: "Config and code", about: "for your server, your coding agent and Composio" }, { id: "web", name: "Open in browser", about: "with every source" }, { id: "back", name: "Another app", about: "" }]);
+      if (!to) {
+        const n = ticked(g).size, all = g.steps.length;
+        to = await menu(`${g.app.name} OAuth app`, [{ id: "steps", name: n === all ? "Steps" : n ? "Carry on" : "Start the steps", about: n === all ? `all ${n} done` : n ? `${n} of ${all} done` : `${all} steps, one at a time` }, { id: "more", name: "Requirements", about: "waiting times, scopes, traps and blockers" }, { id: "prep", name: "Config and code", about: "for your server, your coding agent and Composio" }, { id: "web", name: "Open in browser", about: "with every source" }, { id: "back", name: "Another app", about: "" }], { above: (p, rows) => glance(g, p, rows), note, ms, back: "search" });
+        ms = 0;
+      }
       if (!to || to === "back") break;
-      if (to === "steps") await walk(g, "Step", stepPages(g), open, { ticks: true });
-      if (to === "more") await walk(g, "Topic", sectionPages(g), open);
-      if (to === "prep") await walk(g, "Item", itemPages(g, items(g, inputs(g), false)), open);
+      if (to === "steps") await walk(g, "Step", () => stepPages(g), open, { ticks: true, at: at === "next" ? undefined : at });
+      if (to === "more") await walk(g, "Topic", () => sectionPages(g), open);
+      if (to === "prep") await walk(g, "Item", () => itemPages(g, items(g, inputs(g), false)), open);
       if (to === "web") open(url(g));
+      at = undefined; to = "";
     }
+    at = undefined;
   }
 }
 
-/** For people, a walk. Piped, the same steps as text, or just one of them. */
+/** For people, the app at the steps. Piped, the same steps as text, or just one of them. */
 async function steps(words: string[]) {
   const n = words.length > 1 && /^\d+$/.test(words.at(-1)!) ? Number(words.pop()) : undefined;
-  const g = fromContract(await find(need(words.join(" "), "Add an app, such as: authready steps slack")));
+  const q = need(words.join(" "), "Add an app, such as: authready steps slack");
+  if (full() && !f.json) return app(q, n === undefined ? "next" : n - 1);
+  const g = fromContract(await find(q));
   if (n !== undefined && !g.steps[n - 1]) throw new Fail(`${g.app.name} has steps 1 to ${g.steps.length}.`, 2);
   if (f.json) return print(JSON.stringify(n ? g.steps[n - 1] : g.steps, null, 2));
-  if (io.pretty && process.stdin.isTTY) return walk(g, "Step", stepPages(g), open, { ticks: true, at: n && n - 1 });
   if (!n) return print(stepList(g));
   const s = g.steps[n - 1];
   print([`Step ${n} of ${g.steps.length}: ${s.title}`, ...stepBody(g, n - 1), ...(s.agentPrompt ? ["", `Prompt: ${s.agentPrompt}`] : []), "", n < g.steps.length ? `Next: authready steps ${g.slug} ${n + 1}` : "This is the last step."]);
@@ -178,7 +202,7 @@ async function main() {
   if (f.version) return print(pkg.version);
   if (f.help || cmd === "help") return print(HELP);
   if (!cmd) {
-    if (io.pretty && process.stdin.isTTY) return home();
+    if (full()) return app();
     return print(HELP);
   }
   if (cmd === "agent") return agent();
@@ -195,7 +219,9 @@ async function main() {
 }
 
 guard();
+process.on("exit", leave);
 main().then(() => { process.exitCode ||= 0; }, (e: Error) => {
+  leave();
   const known = e instanceof Fail, code = known ? e.code : 1, options = known ? (e.extra.options as { query: string; about: string }[] | undefined) : undefined;
   if (f.json) print(JSON.stringify({ error: e.message, code, ...(known ? e.extra : {}) }, null, 2));
   else console.error([`${io.pretty ? `\n  ${red("✕")} ` : "Error: "}${e.message}`, ...(options || []).map((o) => `  ${amber(JSON.stringify(o.query))}  ${dim(o.about)}`)].join("\n"));

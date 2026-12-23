@@ -8,8 +8,9 @@ import { fromContract, newer, search } from "./api";
 import { banner } from "./art";
 import { items } from "./prep";
 import { clean, clip, plain, size, wrap } from "./term";
+import { compose } from "./stage";
 import { frame, itemPages, sectionPages, step, stepPages } from "./walk";
-import { brief, details, next, overview, stepList } from "./view";
+import { brief, details, glance, next, overview, stepList } from "./view";
 
 const guides = readdirSync("data/guides").map((f) => JSON.parse(readFileSync(`data/guides/${f}`, "utf8")) as Guide);
 const at = (w: number, fn: () => void) => { const was = process.stdout.columns; process.stdout.columns = w; try { fn(); } finally { process.stdout.columns = was; } };
@@ -55,22 +56,27 @@ test("a walk moves with Enter, numbers and arrows, and ticks steps", () => {
   press("4", "4"); assert.deepEqual([s.at, s.done.size], [3, 1]);
   press("left"); assert.equal(s.at, 2);
   press("9", "9"); assert.equal(s.at, pages.length >= 9 ? 8 : 2);
+  s.at = 0; press("space", " "); assert.equal(s.done.size, 0); press("space", " "); assert.deepEqual([s.at, s.done.size], [0, 1]);
   s.at = pages.length - 1;
   press("right"); assert.equal(s.at, pages.length - 1);
   assert.equal(press("return", "\r"), true);
   assert.equal(press("escape"), true);
 });
-test("every walk screen fits the window, however small", () => {
+test("every screen fills the window exactly, keeps its keys, and is never too wide", () => {
   const rows = process.stdout.rows;
   try {
-    for (const [w, h] of [[44, 24], [80, 24], [118, 40]]) at(w, () => {
+    for (const [w, h] of [[44, 16], [44, 24], [80, 24], [118, 40], [200, 60]]) at(w, () => {
       process.stdout.rows = h;
+      const check = (v: Parameters<typeof compose>[0], what: string) => {
+        const lines = compose(v, w, h);
+        assert.equal(lines.length, h, `${what} ${w}x${h}`);
+        assert.ok(lines.every((l) => size(l) <= w), `${what} ${w}x${h} is too wide`);
+        assert.ok(plain(lines.at(-1)!).includes("esc back"), `${what} ${w}x${h} lost its keys`);
+      };
       for (const raw of guides) {
         const g = fromContract(toContract(raw)), all = items(g, { name: "A", redirect: "https://a.dev/cb", scopes: [] }, false);
-        for (const pages of [stepPages(g), sectionPages(g), itemPages(g, all)]) pages.forEach((_, n) => {
-          const lines = frame(g.app.name, "Step", pages, { at: n, top: 999, done: new Set([pages[0].title]), note: "Copied." }, true);
-          assert.ok(lines.length < h, `${g.slug} ${w}x${h} page ${n + 1}: ${lines.length} rows`);
-        });
+        for (const pages of [stepPages(g), sectionPages(g), itemPages(g, all)]) pages.forEach((_, n) => check(frame(g.app.name, "Step", pages, { at: n, top: 999, done: new Set([pages[0].title]), note: "" }, true), `${g.slug} page ${n + 1}`));
+        for (const room of [5, 12, 20, 40]) assert.ok(glance(g, 1, room).length <= room, `${g.slug} glance ${room}`);
       }
     });
   } finally { process.stdout.rows = rows; }
