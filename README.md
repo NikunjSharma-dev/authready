@@ -80,6 +80,7 @@ npm run guides -- "Zoom" "Notion"   # add guides to data/guides
 ```bash
 npx -y https://authready-five.vercel.app/cli.tgz guide slack   # try it once
 npm i -g https://authready-five.vercel.app/cli.tgz             # install the `authready` command
+authready me acme.com "Acme AI"   # fill your domain and name into every URL, config and prompt
 authready agent --install                                      # teach your coding agent to use it
 ```
 

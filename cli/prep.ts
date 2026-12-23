@@ -1,11 +1,12 @@
 import { COMPOSIO_CALLBACK, connectPy, connectTs, FORWARD_URL, forwardRoute, needsOwnCallback, switchTs, toolkit } from "../lib/composio";
 import { agentBrief, authConfig, clientMetadata, clientMetadataUrl, PREFILL, registerCommand, type Inputs } from "../lib/prepare";
 import type { Guide } from "../lib/schema";
+import { fill, NOBODY, type Yours } from "../lib/yours";
 
 export type Item = { id: string; about: string; note?: string; text: string };
 
 /** Everything the website's Prepare and Composio sections can produce for this guide. */
-export function items(g: Guide, i: Inputs, custom: boolean): Item[] {
+export function items(g: Guide, i: Inputs, custom: boolean, y: Yours = NOBODY): Item[] {
   const k = toolkit(g), e = g.discoveredMeta || {}, own = needsOwnCallback(g), kit = PREFILL[g.slug.replace(/-live$/, "")], made = kit?.build(i);
   const back = custom ? i.redirect : own ? FORWARD_URL : COMPOSIO_CALLBACK, cfg = authConfig(g, i);
   const host = `Host it at ${clientMetadataUrl(i.redirect)} and use that URL as the client_id.`, creates = "This creates a real client when you run it. We have not run it.";
@@ -23,5 +24,5 @@ export function items(g: Guide, i: Inputs, custom: boolean): Item[] {
     k && own && { id: "route", about: "Callback on your domain that forwards to Composio", note: "Google verification needs a callback on your own domain.", text: forwardRoute },
     k && g.composio.status === "managed" && { id: "switch", about: "Move users from Composio's app to yours", note: composio, text: switchTs(k) },
     e.mcpRegistrationEndpoint && { id: "mcp-register", about: `Registers a client with ${g.app.name}'s MCP server only`, note: creates, text: registerCommand(e.mcpRegistrationEndpoint, i) },
-  ].filter((x): x is Item => !!x);
+  ].filter((x): x is Item => !!x).map((x) => ({ ...x, text: fill(x.text, y) }));
 }

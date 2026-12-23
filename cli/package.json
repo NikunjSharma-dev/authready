@@ -1,6 +1,6 @@
 {
   "name": "authready",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "How hard a provider's OAuth app is, how long approval takes, and what to do next.",
   "type": "module",
   "bin": { "authready": "authready.mjs" },

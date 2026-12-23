@@ -8,8 +8,10 @@ import { composioLine } from "../lib/format";
 import { redirectProblem, splitScopes } from "../lib/prepare";
 import { redact } from "../lib/redact";
 import type { Guide } from "../lib/schema";
+import { callback, fill, personalise, readDomain, type Yours } from "../lib/yours";
 import { BASE, bySlug, Fail, fromContract, markdown, research, saved, search, unstick, update, type Contract } from "./api";
 import { ask, menu, progress } from "./home";
+import { about, edit, me, remember } from "./me";
 import { items } from "./prep";
 import { skill } from "./skill";
 import { enter, keys, leave, quit } from "./stage";
@@ -28,6 +30,7 @@ Usage
   authready steps <app> [number]     Walk through the steps one at a time
   authready prep <app> [item]        Config and code: task, env, json, link, manifest, ts, py, ...
   authready stuck <app> "message"    Explain an error or a review rejection (use - to read stdin)
+  authready me [domain] [app name]   Save your domain and app name, used in every URL and config
   authready search <name>            Search Composio's OAuth catalogue, offline
   authready agent [--install]        Print the skill for coding agents, or add it to this project
 
@@ -35,7 +38,7 @@ Options
   --brief, --md, --json   Output for guide. Piped output is Markdown unless you say otherwise
   --full                  Print every section of a guide instead of opening the app
   --fresh                 Research the app again, even if a guide exists
-  --redirect <url>  --scopes "a b"  --name <app name>  --out <file>   For prep
+  --redirect <url>  --scopes "a b"  --domain <d>  --name <app name>  --out <file>   For prep
   --global, --force       For agent --install, and --out over an existing file
   --no-motion             Skip the animation. NO_COLOR also works
   --help, --version
@@ -45,7 +48,7 @@ Live research takes 30 to 90 seconds. Exit codes: 0 done, 1 failed, 2 wrong usag
 const { values: f, positionals: args } = (() => {
   try {
     return parseArgs({ allowPositionals: true, options: {
-      brief: { type: "boolean" }, md: { type: "boolean" }, json: { type: "boolean" }, full: { type: "boolean" }, fresh: { type: "boolean" }, redirect: { type: "string" }, scopes: { type: "string" }, name: { type: "string" }, out: { type: "string" },
+      brief: { type: "boolean" }, md: { type: "boolean" }, json: { type: "boolean" }, full: { type: "boolean" }, fresh: { type: "boolean" }, redirect: { type: "string" }, scopes: { type: "string" }, name: { type: "string" }, domain: { type: "string" }, out: { type: "string" },
       install: { type: "boolean" }, global: { type: "boolean" }, force: { type: "boolean" }, "no-motion": { type: "boolean" }, help: { type: "boolean", short: "h" }, version: { type: "boolean", short: "v" },
     } });
   } catch (e) { console.error(`${(e as Error).message}\nRun authready --help to see the options.`); process.exit(2); }
@@ -71,12 +74,20 @@ function save(file: string, text: string) {
   console.error(`Wrote ${file}`);
 }
 
+/** Saved details, with flags on top for one command. */
+function yours(): Yours {
+  const y = me();
+  if (f.domain && !readDomain(f.domain)) throw new Fail("--domain needs a domain, such as acme.com", 2);
+  return { name: f.name?.trim() || y.name, domain: f.domain ? readDomain(f.domain) : y.domain };
+}
+const mine = (c: Contract) => personalise(fromContract(c), yours());
+
 async function guide(q: string) {
   if (full() && !f.full) return app(q);
-  const c = await find(q), g = fromContract(c);
-  if (f.json) return print(JSON.stringify(c, null, 2));
+  const c = await find(q), g = mine(c);
+  if (f.json) return print(JSON.stringify(personalise(c, yours()), null, 2));
   if (f.brief) return print(brief(g).replaceAll("authready prep", `${viaNpx ? NPX : "authready"} prep`).replaceAll("authready guide", `${viaNpx ? NPX : "authready"} guide`));
-  if (f.md || !io.pretty) return print(await markdown(g.slug));
+  if (f.md || !io.pretty) return print(fill(await markdown(g.slug), yours()));
   await play((p) => overview(g, p), 750);
   if (f.full) { print([...stepList(g), ...details(g)]); print(indent([dim(`Sources: ${url(g)}`), ""])); } else print(next(g));
 }
@@ -84,16 +95,16 @@ async function guide(q: string) {
 const full = () => io.pretty && !!process.stdin.isTTY;
 
 function inputs(g: Guide) {
-  const redirect = f.redirect?.trim() || "https://YOUR_DOMAIN/oauth/callback";
+  const redirect = f.redirect?.trim() || callback(g, yours());
   if (f.redirect) {
     const note = redirectProblem(redirect);
     if (!URL.canParse(redirect)) throw new Fail(`--redirect: ${note}`, 2);
     if (note) console.error(`Note: ${note}`);
   }
-  return { name: f.name?.trim() || "My agent", redirect, scopes: f.scopes === undefined ? g.automation.starterScopes : splitScopes(f.scopes) };
+  return { name: yours().name || "My agent", redirect, scopes: f.scopes === undefined ? g.automation.starterScopes : splitScopes(f.scopes) };
 }
 function prep(g: Guide, want?: string) {
-  const all = items(g, inputs(g), !!f.redirect), one = all.find((x) => x.id === want);
+  const all = items(g, inputs(g), !!f.redirect, yours()), one = all.find((x) => x.id === want);
   if (want && !one) throw new Fail(`${g.app.name} has no "${want}". Choose from: ${all.map((x) => x.id).join(", ")}`, 2);
   if (one) {
     if (f.json) return print(JSON.stringify(one, null, 2));
@@ -138,11 +149,11 @@ function open(link: string) {
 /** The full-screen app. It can open at the search, at a guide, or at one step. */
 async function app(start?: string, at?: number | "next") {
   let last: Guide | null = null, news = "", problem = "";
-  const me = viaNpx ? `npx -y "${BASE}/cli.tgz?v=${pkg.version}"` : "authready";
+  const self = viaNpx ? `npx -y "${BASE}/cli.tgz?v=${pkg.version}"` : "authready";
   enter(() => {
     if (!last) return [];
     const n = ticked(last).size, all = last.steps.length;
-    return ["", `  ${bold(last.app.name)}  ${n === all ? green(`all ${all} steps done`) : dim(`${n} of ${all} steps done`)}`, `  ${dim(n === all ? "Open it again:" : "Carry on:")} ${blue(`${me} ${n === all ? "guide" : "steps"} ${last.slug}`)}`, ""];
+    return ["", `  ${bold(last.app.name)}  ${n === all ? green(`all ${all} steps done`) : dim(`${n} of ${all} steps done`)}`, `  ${dim(n === all ? "Open it again:" : "Carry on:")} ${blue(`${self} ${n === all ? "guide" : "steps"} ${last.slug}`)}`, ""];
   });
   void update(pkg.version).then((v) => { if (v) news = `${amber(`Version ${v} is out.`)}\n${dim(viaNpx ? `npx -y "${BASE}/cli.tgz?v=${v}"` : `npm i -g ${BASE}/cli.tgz`)}`; });
   const load = async (q: string) => {
@@ -163,20 +174,23 @@ async function app(start?: string, at?: number | "next") {
       if (id) try { got = await load(id); } catch (x) { problem = (x as Error).message; }
     }
     if (!got) continue;
-    const { g, note } = got;
-    last = g;
+    const { g: raw, note } = got;
+    let g = personalise(raw, yours());
+    const personal = async () => { const y = await edit(yours(), (v) => callback(raw, v)); if (y) { remember(y); f.domain = f.name = undefined; g = personalise(raw, y); } };
+    last = raw;
     if (typeof at === "number" && !g.steps[at]) throw new Fail(`${g.app.name} has steps 1 to ${g.steps.length}.`, 2);
     let to: string | null = at === undefined ? "" : "steps", ms = 750;
     for (;;) {
       if (!to) {
         const n = ticked(g).size, all = g.steps.length;
-        to = await menu(`${g.app.name} OAuth app`, [{ id: "steps", name: n === all ? "Steps" : n ? "Carry on" : "Start the steps", about: n === all ? `all ${n} done` : n ? `${n} of ${all} done` : `${all} steps, one at a time` }, { id: "more", name: "Requirements", about: "waiting times, scopes, traps and blockers" }, { id: "prep", name: "Config and code", about: "for your server, your coding agent and Composio" }, { id: "web", name: "Open in browser", about: "with every source" }, { id: "back", name: "Another app", about: "" }], { above: (p, rows) => glance(g, p, rows), note, ms, back: "search" });
+        to = await menu(`${g.app.name} OAuth app`, [{ id: "steps", name: n === all ? "Steps" : n ? "Carry on" : "Start the steps", about: n === all ? `all ${n} done` : n ? `${n} of ${all} done` : `${all} steps, one at a time` }, { id: "more", name: "Requirements", about: "waiting times, scopes, traps and blockers" }, { id: "prep", name: "Config and code", about: "for your server, your coding agent and Composio" }, { id: "me", name: "Your domain and name", about: about(yours()) }, { id: "web", name: "Open in browser", about: "with every source" }, { id: "back", name: "Another app", about: "" }], { above: (p, rows) => glance(g, p, rows), note, ms, back: "search" });
         ms = 0;
       }
       if (!to || to === "back") break;
-      if (to === "steps") await walk(g, "Step", () => stepPages(g), open, { ticks: true, at: at === "next" ? undefined : at });
-      if (to === "more") await walk(g, "Topic", () => sectionPages(g), open);
-      if (to === "prep") await walk(g, "Item", () => itemPages(g, items(g, inputs(g), false)), open);
+      if (to === "steps") await walk(g, "Step", () => stepPages(g), open, { ticks: true, at: at === "next" ? undefined : at, personal });
+      if (to === "more") await walk(g, "Topic", () => sectionPages(g), open, { personal });
+      if (to === "prep") await walk(g, "Item", () => itemPages(g, items(g, inputs(g), false, yours())), open, { personal });
+      if (to === "me") await personal();
       if (to === "web") open(url(g));
       at = undefined; to = "";
     }
@@ -189,7 +203,7 @@ async function steps(words: string[]) {
   const n = words.length > 1 && /^\d+$/.test(words.at(-1)!) ? Number(words.pop()) : undefined;
   const q = need(words.join(" "), "Add an app, such as: authready steps slack");
   if (full() && !f.json) return app(q, n === undefined ? "next" : n - 1);
-  const g = fromContract(await find(q));
+  const g = mine(await find(q));
   if (n !== undefined && !g.steps[n - 1]) throw new Fail(`${g.app.name} has steps 1 to ${g.steps.length}.`, 2);
   if (f.json) return print(JSON.stringify(n ? g.steps[n - 1] : g.steps, null, 2));
   if (!n) return print(stepList(g));
@@ -206,13 +220,19 @@ async function main() {
     return print(HELP);
   }
   if (cmd === "agent") return agent();
+  if (cmd === "me") {
+    const [d, ...n] = rest, y = { name: n.join(" ").trim() || yours().name, domain: d ? readDomain(d) : yours().domain };
+    if (d && !y.domain) throw new Fail("Add a domain, such as: authready me acme.com \"Acme AI\"", 2);
+    if (d || f.domain || f.name) remember(y);
+    return print(f.json ? JSON.stringify(y, null, 2) : y.domain || y.name ? `Domain: ${y.domain || "not set"}\nApp name: ${y.name || "not set"}` : "Nothing saved yet. Add it with: authready me acme.com \"Acme AI\"");
+  }
   if (cmd === "search") {
     const hits = search(need(rest.join(" "), "Add a name to search for, such as: authready search notion"), f.json ? 50 : 12);
     if (f.json) return print(JSON.stringify(hits, null, 2));
     if (!hits.length) return print("Not in Composio's OAuth catalogue. You can still run: authready guide <app>");
     return print(hits.map((h) => `${pad(h.name, 34)}${h.auth === "managed" ? blue(pad("managed by Composio", 21)) : pad("bring your own app", 21)}${grey(h.toolkit)}`));
   }
-  if (cmd === "prep") { const [app = "", item] = rest; return prep(fromContract(await find(need(app, "Add an app, such as: authready prep slack"))), item); }
+  if (cmd === "prep") { const [app = "", item] = rest; return prep(mine(await find(need(app, "Add an app, such as: authready prep slack"))), item); }
   if (cmd === "steps") return steps(rest);
   if (cmd === "stuck") { const [app = "", ...msg] = rest; return stuck(need(app, 'Add an app and a message, such as: authready stuck slack "invalid_redirect_uri"'), msg.join(" ")); }
   return guide(need((cmd === "guide" ? rest : args).join(" "), "Add an app, such as: authready guide slack"));

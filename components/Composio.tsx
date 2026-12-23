@@ -3,6 +3,7 @@ import { useState } from "react";
 import { COMPOSIO_CALLBACK, connectPy, connectTs, FORWARD_URL, forwardRoute, handoffNotes, LINKS, needsOwnCallback, switchTs, toolkit } from "@/lib/composio";
 import { composioLine, mins, waitText } from "@/lib/format";
 import type { Guide } from "@/lib/schema";
+import { fill, type Yours } from "@/lib/yours";
 import { Copy } from "./Guide";
 
 /** Two clocks side by side: when users can connect, and when your own app is ready. */
@@ -20,15 +21,15 @@ export function Lanes({ managed, work, wait, waits }: { managed: boolean; work: 
   );
 }
 
-export default function Composio({ g }: { g: Guide }) {
+export default function Composio({ g, yours }: { g: Guide; yours: Yours }) {
   const [pick, setPick] = useState("ts");
   const k = toolkit(g), managed = g.composio.status === "managed", waits = g.wait.kind === "review" || g.wait.kind === "partner";
   if (!k) return <section id="composio" className="plan"><h2>Using Composio?</h2><p style={{ maxWidth: 720 }}>{composioLine(g)} <a href={LINKS.catalogue} target="_blank" rel="noreferrer">Check Composio&apos;s list</a></p></section>;
-  const own = needsOwnCallback(g), redirect = own ? FORWARD_URL : COMPOSIO_CALLBACK;
+  const own = needsOwnCallback(g), redirect = own ? fill(FORWARD_URL, yours) : COMPOSIO_CALLBACK;
   const outputs = [
     { id: "ts", name: "TypeScript", text: connectTs(k, g.app.name, redirect) },
     { id: "py", name: "Python", text: connectPy(k, g.app.name, redirect) },
-    own && { id: "route", name: "Callback route", text: forwardRoute },
+    own && { id: "route", name: "Callback route", text: fill(forwardRoute, yours) },
     managed && { id: "switch", name: "Switch users", text: switchTs(k) },
   ].filter((o) => !!o);
   const out = outputs.find((o) => o.id === pick)!;

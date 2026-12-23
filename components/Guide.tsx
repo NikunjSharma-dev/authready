@@ -2,8 +2,10 @@
 import { useEffect, useState } from "react";
 import { BIAS, composioLine, LABEL, LEVEL, mins, OWNER, waitNote, waitRows, waitText } from "@/lib/format";
 import type { Guide, Label } from "@/lib/schema";
+import { personalise } from "@/lib/yours";
 import Composio from "./Composio";
 import Prepare from "./Prepare";
+import YoursBar, { useYours } from "./Yours";
 
 type Deep<T> = T extends (infer U)[] ? (Deep<U> | undefined)[] : T extends object ? { [K in keyof T]?: Deep<T[K]> } : T;
 export type PartialGuide = Deep<Guide>;
@@ -54,7 +56,9 @@ function Claims({ g, name, title }: { g: PartialGuide; name: "prerequisites" | "
   );
 }
 
-export default function GuideView({ g, live = false, children }: { g: PartialGuide; live?: boolean; children?: React.ReactNode }) {
+export default function GuideView({ g: plain, live = false, children }: { g: PartialGuide; live?: boolean; children?: React.ReactNode }) {
+  const [yours, setYours] = useYours(live);
+  const g = personalise(plain, yours);
   const key = `authready:${g.slug}`;
   const [done, setDone] = useState<number[]>([]);
   useEffect(() => {
@@ -99,6 +103,7 @@ export default function GuideView({ g, live = false, children }: { g: PartialGui
       {g.startHere && <div className={`start ${live ? "flat" : ""}`}><div className="wrap"><div><b>Start here</b><p>{g.startHere}</p>{web(g.consoleUrl || undefined) && <a className="btn light" href={web(g.consoleUrl!)} target="_blank" rel="noreferrer">Open the console</a>}</div></div></div>}
 
       <div className={live ? "" : "wrap"}>
+        {!live && <YoursBar value={yours} onChange={setYours} />}
         <div className="band cols">
           {g.needOwnApp?.text && <section><h2>Do you need your own app?</h2><div>{g.needOwnApp.text}<Evidence g={g} path="needOwnApp" ev={g.needOwnApp.evidence} /></div>{g.composio?.status && live && <p style={{ marginTop: 12 }}>{composioLine(g as Guide)} <a href="https://docs.composio.dev/toolkits/managed-auth" target="_blank" rel="noreferrer">Composio&apos;s list</a></p>}</section>}
           {g.beforeApproval?.text && <section><h2>What works before approval</h2><div>{g.beforeApproval.text}<Evidence g={g} path="beforeApproval" ev={g.beforeApproval.evidence} /></div></section>}
@@ -108,7 +113,7 @@ export default function GuideView({ g, live = false, children }: { g: PartialGui
 
         {!!g.scopeTiers?.length && <section style={{ paddingBottom: 60 }}><h2>Your scopes decide the path</h2><ul className="tiers">{g.scopeTiers.map((t, i) => t?.tier && <li key={i}><h3>{t.tier}</h3><div><p className="soft">{t.lets}</p>{!!t.scopes?.length && <p style={{ marginTop: 8 }}>{t.scopes.map((x, j) => <code key={j}>{x}</code>)}</p>}</div><div>{t.needs}<Evidence g={g} path={`scopeTiers.${i}`} ev={t.evidence} /></div></li>)}</ul></section>}
 
-        {!live && <Composio g={g as Guide} />}
+        {!live && <Composio g={g as Guide} yours={yours} />}
 
         {!!steps.length && <section id="steps" style={{ paddingBottom: 48 }}>
           <h2>Steps{!live && done.length > 0 && <span className="soft" style={{ fontSize: 16, marginLeft: 12 }}>{done.filter((i) => i < steps.length).length} of {steps.length} done</span>}</h2>
@@ -126,7 +131,7 @@ export default function GuideView({ g, live = false, children }: { g: PartialGui
           </article>)}
         </section>}
 
-        {!live && <Prepare g={g as Guide} />}
+        {!live && <Prepare g={g as Guide} yours={yours} onName={(name) => setYours({ ...yours, name })} />}
 
         <div id="requirements" className="cols" style={{ paddingBottom: 60 }}>
           <Claims g={g} name="prerequisites" title="Have these ready" />

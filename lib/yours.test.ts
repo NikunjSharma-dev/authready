@@ -1,0 +1,28 @@
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { test } from "node:test";
+import type { Guide } from "./schema";
+import { callback, fill, NOBODY, personalise, readDomain } from "./yours";
+
+const guides = readdirSync("data/guides").map((f) => JSON.parse(readFileSync(`data/guides/${f}`, "utf8")) as Guide);
+const me = { name: "Acme & Co", domain: "https://App.Acme.com/x" };
+
+test("a domain is read from whatever people paste, and nonsense is refused", () => {
+  assert.deepEqual(["acme.com", " https://App.Acme.com/x?y=1 ", "acme.co.in", "acme", "me@acme.com", "javascript:alert(1)", "acme.com evil", "localhost", "10.0.0.1", ""].map(readDomain), ["acme.com", "app.acme.com", "acme.co.in", "", "", "", "", "", "", ""]);
+});
+test("your details fill every step and leave the evidence alone", () => {
+  for (const g of guides) {
+    const mine = personalise(g, me);
+    assert.ok(!JSON.stringify(mine.steps.map((s) => [s.detail, s.agentPrompt, s.values])).includes("YOUR_DOMAIN"), g.slug);
+    assert.deepEqual(mine.steps.map((s) => [s.title, s.evidence]), g.steps.map((s) => [s.title, s.evidence]));
+    assert.equal(personalise(g, NOBODY), g);
+  }
+  assert.equal(fill("https://x.dev/new?name=YOUR_APP_NAME", me), "https://x.dev/new?name=Acme%20%26%20Co");
+  assert.equal(fill("Call it YOUR_APP_NAME", { name: "$& Co", domain: "" }), "Call it $& Co");
+});
+test("the config uses the same callback the steps tell you to register", () => {
+  const slack = guides.find((g) => g.slug === "slack")!;
+  assert.equal(callback(slack, NOBODY), "https://YOUR_DOMAIN/slack/oauth_redirect");
+  assert.equal(callback(personalise(slack, me), me), "https://app.acme.com/slack/oauth_redirect");
+  assert.equal(callback({ steps: [] }, me), "https://app.acme.com/oauth/callback");
+});

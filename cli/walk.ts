@@ -1,8 +1,8 @@
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
 import path from "node:path";
 import type { Guide } from "../lib/schema";
+import { DIR } from "./me";
 import { items } from "./prep";
 import { keys, type View } from "./stage";
 import { block, bold, clip, dim, green, grey, indent, io, wrap, type Style } from "./term";
@@ -35,7 +35,7 @@ export function frame(name: string, word: string, pages: Page[], s: State, ticks
   for (let i = 0; i < chips.length; i += per) rows.push(chips.slice(i, i + per).join(" "));
   const ticked = ticks && s.done.has(p.title), done = pages.filter((x) => s.done.has(x.title)).length;
   const enter = `enter ${ticks && !ticked ? "done, " : ""}${last ? "finish" : `next: ${pages[s.at + 1].title}`}`;
-  const hints = [`1-${Math.min(9, pages.length)} jump`, "←→ browse", ...(ticks ? [`space ${ticked ? "untick" : "tick"}`] : []), ...(p.copy ? [ticks ? "c copy values" : "c copy"] : []), ...(p.prompt ? ["p copy agent prompt"] : []), ...(p.link ? ["o open"] : []), "esc back"];
+  const hints = [`1-${Math.min(9, pages.length)} jump`, "←→ browse", ...(ticks ? [`space ${ticked ? "untick" : "tick"}`] : []), ...(p.copy ? [ticks ? "c copy values" : "c copy"] : []), ...(p.prompt ? ["p copy agent prompt"] : []), ...(p.link ? ["o open"] : []), "d your domain", "esc back"];
   return {
     id: "walk", crumb: `${name}  ${word} ${s.at + 1} of ${pages.length}${ticks && done ? `, ${done} done` : ""}`, scroll: s,
     top: indent(["", ...rows, "", ...wrap(p.title, w - (ticked ? 7 : 0)).map((l, i) => bold(l) + (ticked && !i ? green("  done") : "")), ""]), body: indent(p.body), low: [""],
@@ -67,7 +67,7 @@ function copy(text: string) {
 }
 
 /** Ticked steps, kept on this computer so a review that takes weeks can be picked up again. */
-const FILE = path.join(process.env.XDG_CONFIG_HOME || path.join(homedir(), ".config"), "authready", "progress.json");
+const FILE = path.join(DIR, "progress.json");
 const read = (): Record<string, string[]> => { try { const v = JSON.parse(readFileSync(FILE, "utf8")); return v && typeof v === "object" ? v : {}; } catch { return {}; } };
 export const ticked = (g: Guide) => { const v = read()[g.slug]; return new Set((Array.isArray(v) ? v : []).filter((t) => g.steps.some((s) => s.title === t))); };
 function keep(slug: string, done: Set<string>) { try { mkdirSync(path.dirname(FILE), { recursive: true }); const all = read(); delete all[slug]; writeFileSync(FILE, JSON.stringify({ ...all, [slug]: [...done] })); } catch {} }
@@ -75,21 +75,22 @@ function keep(slug: string, done: Set<string>) { try { mkdirSync(path.dirname(FI
 /** Guides with at least one tick, the latest last in the file and first here. */
 export const begun = () => Object.entries(read()).filter(([, v]) => Array.isArray(v) && v.length).map(([slug, v]) => ({ slug, done: v.length })).reverse();
 
-export async function walk(g: Guide, word: string, make: () => Page[], open: (url: string) => void, opts: { ticks?: boolean; at?: number } = {}) {
+export async function walk(g: Guide, word: string, make: () => Page[], open: (url: string) => void, opts: { ticks?: boolean; at?: number; personal?: () => Promise<void> } = {}) {
   let pages = make(), width = io.width;
   if (!pages.length) return;
   const ticks = !!opts.ticks, done = ticks ? ticked(g) : new Set<string>();
   const first = opts.at ?? (ticks ? pages.findIndex((p) => !done.has(p.title)) : 0);
   const s: State = { at: Math.max(0, Math.min(pages.length - 1, first)), top: 0, done, note: "" };
-  await keys<true>(() => {
+  while (await keys<"over" | "me">(() => {
     if (io.width !== width) { width = io.width; pages = make(); }
     return frame(g.app.name, word, pages, s, ticks);
   }, (k, ch) => {
     const p = pages[s.at], n = done.size, over = step(pages, s, k, ch, ticks);
     if (done.size !== n) keep(g.slug, done);
-    if (over) return true;
+    if (over) return "over";
+    if (ch === "d" && opts.personal) return "me";
     if (ch === "c" && p.copy) s.note = copy(p.copy) ? "Copied." : "Could not reach the clipboard.";
     if (ch === "p" && p.prompt) s.note = copy(p.prompt) ? "Prompt copied. Paste it into your coding agent." : "Could not reach the clipboard.";
     if (ch === "o" && p.link) { open(p.link); s.note = "Opened in your browser."; }
-  });
+  }) === "me") { await opts.personal!(); pages = make(); }
 }
