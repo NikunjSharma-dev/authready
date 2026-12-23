@@ -14,6 +14,6 @@ npm i -g https://authready-five.vercel.app/cli.tgz          # install the `authr
 | `authready prep <app> [item]` | Prints config and code: `.env`, a coding agent task, Composio code and more |
 | `authready stuck <app> "message"` | Explains an error or a review rejection |
 | `authready search <name>` | Searches Composio's OAuth catalogue, offline |
-| `authready agent --install` | Adds a skill to `.claude/skills` so your coding agent can use this |
+| `authready agent --install` | Adds a skill to `.claude/skills` so your coding agent can use this. Install the command first: agents are often, and rightly, stopped from running code from a URL |
 
 In a terminal you get colour and motion. Piped output is plain Markdown, and `--brief` and `--json` are there for agents and scripts. No dependencies, no sign-in, no telemetry. `stuck` hides emails and likely keys on your machine before it sends anything.

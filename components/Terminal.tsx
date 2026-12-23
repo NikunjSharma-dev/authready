@@ -23,14 +23,14 @@ function spans(line: string): Span[] {
 
 export default function Terminal({ g }: { g: Guide }) {
   const lines = atDepth(24, () => [...overview(g), ...next(g)]).map(spans), text = atDepth(0, () => brief(g));
-  const run = "npx -y https://authready-five.vercel.app/cli.tgz";
+  const run = "npx -y https://authready-five.vercel.app/cli.tgz", setup = "npm i -g https://authready-five.vercel.app/cli.tgz && authready agent --install";
   return (
     <section className="plan" aria-labelledby="cli">
       <h2 id="cli">Same guides, <em>in your terminal.</em></h2>
       <p className="lead">You get the timeline. Your coding agent gets plain text it can act on. Both can research a new app live, and nothing needs a key.</p>
       <div className="runs">
         <div className="val"><div><span className="soft">For you</span><br /><code>{run}</code></div><Copy text={run} /></div>
-        <div className="val"><div><span className="soft">For your coding agent, adds a skill to this project</span><br /><code>{run} agent --install</code></div><Copy text={`${run} agent --install`} /></div>
+        <div className="val"><div><span className="soft">For your coding agent: install, then add the skill to your project</span><br /><code>{setup}</code></div><Copy text={setup} /></div>
       </div>
       <Screen lines={lines} text={text} />
     </section>

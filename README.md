@@ -9,7 +9,8 @@ Type an app's name or website and get a guide to creating its OAuth app and gett
 ```bash
 npx -y https://authready-five.vercel.app/cli.tgz                    # search and browse
 npx -y https://authready-five.vercel.app/cli.tgz guide slack        # open one guide
-npx -y https://authready-five.vercel.app/cli.tgz agent --install    # teach your coding agent to use it
+npm i -g https://authready-five.vercel.app/cli.tgz                  # install the `authready` command
+authready agent --install                                           # then teach your coding agent to use it
 ```
 
 ## The problem, as we understand it

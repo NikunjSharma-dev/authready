@@ -117,11 +117,12 @@ async function stuck(q: string, message: string) {
 }
 
 function agent() {
-  const text = skill(NPX);
+  const text = skill(BASE);
   if (!f.install) return print(text);
   const file = path.join(f.global ? homedir() : process.cwd(), ".claude/skills/authready/SKILL.md");
   save(file, text);
   print(`${green("✓")} Coding agents that read .claude/skills now know about AuthReady.`);
+  if (viaNpx) print(`Install the command once, so they can use it without downloading code: npm i -g ${BASE}/cli.tgz`);
 }
 
 function open(link: string) {

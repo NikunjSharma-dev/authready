@@ -1,22 +1,24 @@
 /** Installed into a project so a coding agent knows when to reach for the CLI. */
-export const skill = (run: string) => `---
+export const skill = (base: string) => `---
 name: authready
 description: Look up how to create a provider's OAuth app and get it approved (Gmail, Slack, LinkedIn or any other app) - difficulty, approval wait, steps, callback URLs, server config and Composio code. Use before adding "Connect <app>" to a project, when choosing OAuth scopes, or when an OAuth error or app review rejection comes up.
 ---
 
 # AuthReady
 
-Run it with \`${run}\`. Output is plain text when piped, so no flags are needed to avoid colours.
+Use the \`authready\` command. Output is plain text when piped, so no flags are needed to avoid colours.
+
+If the command is missing, do not download and run it yourself. Read \`${base}/g/<app>.md\` instead, such as \`${base}/g/slack.md\`. It is the full guide. If that page does not exist, or you need another command, ask the person to run \`npm i -g ${base}/cli.tgz\`.
 
 | Need | Command |
 |---|---|
-| Short answer: how hard, how long, steps, who does what | \`${run} guide <app> --brief\` |
-| Full guide with a source for each claim | \`${run} guide <app> --md\` |
-| Same guide as data | \`${run} guide <app> --json\` |
-| List the config and code available | \`${run} prep <app>\` |
-| Get one item | \`${run} prep <app> env --redirect https://example.com/cb --scopes "a b"\` |
-| Explain an error or a rejection | \`${run} stuck <app> "message"\` |
-| Is it in Composio's OAuth catalogue? | \`${run} search <name> --json\` |
+| Short answer: how hard, how long, steps, who does what | \`authready guide <app> --brief\` |
+| Full guide with a source for each claim | \`authready guide <app> --md\` |
+| Same guide as data | \`authready guide <app> --json\` |
+| List the config and code available | \`authready prep <app>\` |
+| Get one item | \`authready prep <app> env --redirect https://example.com/cb --scopes "a b"\` |
+| Explain an error or a rejection | \`authready stuck <app> "message"\` |
+| Is it in Composio's OAuth catalogue? | \`authready search <name> --json\` |
 
 ## Rules
 
