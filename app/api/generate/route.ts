@@ -11,7 +11,8 @@ export async function POST(req: Request) {
   if (q.length < 2) return Response.json({ error: "Enter an app name or website" }, { status: 400 });
   if (/^(https?:\/\/)?(\[|\d{1,3}(\.\d{1,3}){3}|localhost)/i.test(q)) return Response.json({ error: "Enter an app name or public website" }, { status: 400 });
   const enc = new TextEncoder();
-  let open = true;
+  let open = true, gone = false;
+  req.signal.addEventListener("abort", () => { gone = true; });
   const stream = new ReadableStream({
     async start(ctl) {
       const emit = (e: RunEvent) => { if (open) try { ctl.enqueue(enc.encode(JSON.stringify(e) + "\n")); } catch { open = false; } };
@@ -32,6 +33,8 @@ export async function POST(req: Request) {
         const isLibrary = (await libraryGuides()).some((g) => g.slug === slug);
         if (isLibrary) slug += "-live";
         else if (have && !sameApp(have.app.domain, app.domain)) slug = slugify(app.domain);
+        // A second run that was cancelled must not replace the guide people already use.
+        if (gone && (have || isLibrary)) return;
         await saveGuide({ ...guide, slug });
         revalidatePath("/");
         emit({ t: "done", slug });
@@ -45,7 +48,7 @@ export async function POST(req: Request) {
         try { ctl.close(); } catch {}
       }
     },
-    cancel() { open = false; },
+    cancel() { open = false; gone = true; },
   });
   return new Response(stream, { headers: { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store", "x-accel-buffering": "no" } });
 }

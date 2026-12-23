@@ -72,6 +72,8 @@ const read = (): Record<string, string[]> => { try { const v = JSON.parse(readFi
 export const ticked = (g: Guide) => { const v = read()[g.slug]; return new Set((Array.isArray(v) ? v : []).filter((t) => g.steps.some((s) => s.title === t))); };
 function keep(slug: string, done: Set<string>) { try { mkdirSync(path.dirname(FILE), { recursive: true }); const all = read(); delete all[slug]; writeFileSync(FILE, JSON.stringify({ ...all, [slug]: [...done] })); } catch {} }
 
+/** True when the guide was researched again and none of the ticked steps exist any more. */
+export const outdated = (g: Guide) => { const v = read()[g.slug]; return Array.isArray(v) && v.length > 0 && !ticked(g).size; };
 /** Guides with at least one tick, the latest last in the file and first here. */
 export const begun = () => Object.entries(read()).filter(([, v]) => Array.isArray(v) && v.length).map(([slug, v]) => ({ slug, done: v.length })).reverse();
 

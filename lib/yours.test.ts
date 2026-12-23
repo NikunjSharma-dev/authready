@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import type { Guide } from "./schema";
-import { callback, fill, NOBODY, personalise, readDomain } from "./yours";
+import { callback, fill, NOBODY, oneBlank, personalise, readDomain } from "./yours";
 
 const guides = readdirSync("data/guides").map((f) => JSON.parse(readFileSync(`data/guides/${f}`, "utf8")) as Guide);
 const me = { name: "Acme & Co", domain: "https://App.Acme.com/x" };
@@ -25,4 +25,12 @@ test("the config uses the same callback the steps tell you to register", () => {
   assert.equal(callback(slack, NOBODY), "https://YOUR_DOMAIN/slack/oauth_redirect");
   assert.equal(callback(personalise(slack, me), me), "https://app.acme.com/slack/oauth_redirect");
   assert.equal(callback({ steps: [] }, me), "https://app.acme.com/oauth/callback");
+});
+test("every name the agent gives a blank ends up filled, in the step and in the config", () => {
+  const values = [["Redirect URI", "YOUR_CALLBACK_URL"], ["Redirect URI", "https://YOUR_CALLBACK_URL"], ["Redirect URI", "YOUR_PRODUCTION_CALLBACK_URL"], ["redirect_uri", "YOUR_REDIRECT_URI"], ["Privacy", "YOUR_PRIVACY_URL"], ["Terms", "YOUR_TOS_URL"], ["Link", "https://x.dev/auth?client_id=YOUR_CLIENT_ID&redirect_uri=YOUR_REDIRECT_URI"], ["Site", "YOUR_WEBSITE_URL"]].map(([label, value]) => ({ label, value }));
+  const g = oneBlank({ steps: [{ detail: "Enter YOUR_CALLBACK_URL.", agentPrompt: "", values }] } as unknown as Guide), mine = personalise(g, me), back = "https://app.acme.com/oauth/callback";
+  assert.deepEqual(mine.steps[0].values.map((v) => v.value), [back, back, back, back, "https://app.acme.com/privacy", "https://app.acme.com/terms", `https://x.dev/auth?client_id=YOUR_CLIENT_ID&redirect_uri=${encodeURIComponent(back)}`, "https://app.acme.com/"]);
+  assert.equal(mine.steps[0].detail, `Enter ${back}.`);
+  assert.equal(callback(mine, me), back);
+  for (const x of guides) assert.ok(!/YOUR_[A-Z_]*(CALLBACK|REDIRECT|PRIVACY)/.test(JSON.stringify(oneBlank(x).steps.map((s) => s.values))), x.slug);
 });

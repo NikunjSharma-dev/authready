@@ -59,7 +59,8 @@ function Claims({ g, name, title }: { g: PartialGuide; name: "prerequisites" | "
 export default function GuideView({ g: plain, live = false, children }: { g: PartialGuide; live?: boolean; children?: React.ReactNode }) {
   const [yours, setYours] = useYours(live);
   const g = personalise(plain, yours);
-  const key = `authready:${g.slug}`;
+  // New research can change the steps, so ticks belong to one version of a guide.
+  const key = `authready:${g.slug}:${g.createdAt?.slice(0, 19)}`;
   const [done, setDone] = useState<number[]>([]);
   useEffect(() => {
     if (live) return;

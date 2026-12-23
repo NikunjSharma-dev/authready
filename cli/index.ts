@@ -17,7 +17,7 @@ import { skill } from "./skill";
 import { enter, keys, leave, quit } from "./stage";
 import { amber, blue, bold, clean, dim, green, grey, guard, indent, io, pad, play, print, red, wrap } from "./term";
 import { answer, brief, details, glance, next, overview, stepBody, stepList, url } from "./view";
-import { begun, itemPages, sectionPages, stepPages, ticked, walk } from "./walk";
+import { begun, itemPages, outdated, sectionPages, stepPages, ticked, walk } from "./walk";
 
 const NPX = `npx -y ${BASE}/cli.tgz`;
 const viaNpx = process.env.npm_command === "exec";
@@ -183,7 +183,7 @@ async function app(start?: string, at?: number | "next") {
     for (;;) {
       if (!to) {
         const n = ticked(g).size, all = g.steps.length;
-        to = await menu(`${g.app.name} OAuth app`, [{ id: "steps", name: n === all ? "Steps" : n ? "Carry on" : "Start the steps", about: n === all ? `all ${n} done` : n ? `${n} of ${all} done` : `${all} steps, one at a time` }, { id: "more", name: "Requirements", about: "waiting times, scopes, traps and blockers" }, { id: "prep", name: "Config and code", about: "for your server, your coding agent and Composio" }, { id: "me", name: "Your domain and name", about: about(yours()) }, { id: "web", name: "Open in browser", about: "with every source" }, { id: "back", name: "Another app", about: "" }], { above: (p, rows) => glance(g, p, rows), note, ms, back: "search" });
+        to = await menu(`${g.app.name} OAuth app`, [{ id: "steps", name: n === all ? "Steps" : n ? "Carry on" : "Start the steps", about: n === all ? `all ${n} done` : n ? `${n} of ${all} done` : `${all} steps, one at a time` }, { id: "more", name: "Requirements", about: "waiting times, scopes, traps and blockers" }, { id: "prep", name: "Config and code", about: "for your server, your coding agent and Composio" }, { id: "me", name: "Your domain and name", about: about(yours()) }, { id: "web", name: "Open in browser", about: "with every source" }, { id: "back", name: "Another app", about: "" }], { above: (p, rows) => glance(g, p, rows), note: note || (outdated(raw) ? "This guide was researched again and its steps changed, so your old ticks no longer match." : ""), ms, back: "search" });
         ms = 0;
       }
       if (!to || to === "back") break;

@@ -2,6 +2,7 @@ import { get, list, put } from "@vercel/blob";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import type { Guide } from "./schema";
+import { oneBlank } from "./yours";
 
 const DIR = path.join(process.cwd(), "data/guides");
 const okSlug = (s: string) => /^[a-z0-9][a-z0-9-]{0,60}$/.test(s);
@@ -37,7 +38,7 @@ function upgrade(g: Guide): Guide {
     delete old.endpoints;
   }
   if ((g.automation.route as string) === "self_register") g.automation.route = "dcr";
-  return g;
+  return oneBlank(g);
 }
 
 export async function getGuide(slug: string): Promise<Guide | null> {
