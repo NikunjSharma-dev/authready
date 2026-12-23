@@ -33,7 +33,8 @@
     "minDays": null,
     "maxDays": null,
     "documented": null,
-    "reported": null
+    "notice": null,
+    "reports": []
   },
   "beforeApproval": {
     "text": "You can test in your own workspace right away, and you set distribution to public (the default is private) so other workspaces can install the app.",
@@ -484,7 +485,8 @@
     "blockers.1": "documented",
     "blockers.2": "documented",
     "blockers.3": "reported",
-    "blockers.4": "documented"
+    "blockers.4": "documented",
+    "automation": "documented"
   },
   "checkLog": [
     {
@@ -646,5 +648,32 @@
       "The 24-hour access token and the 30-day refresh token match Linear's OAuth page.",
       "Not confirmed: Linear does not say outright that public apps need no review. We found no review step in its docs."
     ]
+  },
+  "automation": {
+    "route": "manifest",
+    "summary": {
+      "text": "Linear opens its new app form already filled in when the link carries the values. An agent prepares the link. You sign in, check it and create the app.",
+      "evidence": [
+        {
+          "source": "S6",
+          "quote": "Create a pre-populated OAuth application by adding allowed URL parameters"
+        }
+      ]
+    },
+    "docUrl": "https://linear.app/developers/oauth-app-manifests",
+    "starterScopes": [
+      "read"
+    ]
+  },
+  "scopeTiers": [],
+  "discoveredMeta": {
+    "authorizeUrl": "https://linear.app/oauth/authorize",
+    "tokenUrl": "https://api.linear.app/oauth/token",
+    "pkceMethods": [
+      "S256"
+    ],
+    "mcpRegistrationEndpoint": "https://mcp.linear.app/register",
+    "mcpCimdSupported": true,
+    "checkedAt": "2026-12-23"
   }
 }

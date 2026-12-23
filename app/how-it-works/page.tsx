@@ -9,11 +9,11 @@ const labels = [
 ];
 const stages = [
   ["Identify the app", "If a name could mean several products, it asks you."],
-  ["Read and probe", "It searches official docs and developer forums, and fetches the public OAuth metadata."],
+  ["Read and probe", "It searches official docs and developer forums, and fetches the public OAuth metadata, including whether an app can skip console registration (CIMD, dynamic client registration and RFC 9728 documents). Code also picks out official sentences about manifests and command line tools, because small models overlook them."],
   ["Look for gaps", "The agent lists what is still unanswered, then picks the next pages and searches."],
   ["Try the endpoints", "It sends a made-up client ID to the authorize and token URLs, and opens the console to find where a person must sign in."],
   ["Write", "Every claim must carry words copied from a source."],
-  ["Check", "Code confirms the words are on the page. A second pass compares each claim with its quote and corrects or downgrades it. The guide shows what changed."],
+  ["Check", "Code confirms the words are on the page. A second pass compares each claim with its quote and corrects or downgrades it. Code also stops the agent from claiming work behind a sign-in, and keeps the provider's waiting time apart from what developers report. The guide shows what changed."],
 ];
 export default function Page() {
   return (

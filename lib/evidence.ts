@@ -21,6 +21,36 @@ export function quoteFound(quote: string, text: string) {
   return parts.length > 0 && parts.join("").length >= 12 && parts.every((p) => hay.includes(p));
 }
 
+/** The text around a quote. Markdown and line breaks can hide an exact match, so fall back to its first words. */
+export function around(quote: string, text: string, before = 700, after = 900) {
+  let i = text.toLowerCase().indexOf(quote.slice(0, 30).toLowerCase());
+  if (i < 0) {
+    const words = norm(quote.split(/\.{3}|…/)[0]).split(" ").slice(0, 5).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    i = text.search(new RegExp(words.join("[\\s\\S]{1,160}?"), "i"));
+  }
+  return i < 0 ? quote : text.slice(Math.max(0, i - before), i + quote.length + after);
+}
+
+/** Small models often change a word or two while copying. Swap in the page's own sentence when it is clearly the one meant. */
+export function repairQuote(quote: string, text: string) {
+  const want = [...new Set(norm(quote).split(" "))].filter((w) => w.length > 2);
+  if (want.length < 5) return null;
+  let best = "", top = 0;
+  const plain = text.replace(/!\[[^\]]*\]\([^)]*\)/g, " ").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[*`]+/g, "");
+  const parts = plain.split(/(?<=[.!?])\s+|\n+/).map((s) => s.replace(/^[\s#>|*-]+/, "").trim()).filter(Boolean);
+  // A quote may run over up to three neighbouring sentences.
+  const spans = [1, 2, 3].flatMap((n) => parts.map((_, i) => parts.slice(i, i + n).join(" ")));
+  for (const s of spans) {
+    const words = new Set(norm(s).split(" "));
+    if (words.size > 60) continue;
+    const share = want.filter((w) => words.has(w)).length / want.length;
+    if (share > top) { top = share; best = s; }
+  }
+  // Numbers must match exactly, or a repaired quote could change a fact.
+  const nums = (x: string) => (norm(x).match(/\d+/g) || []).join();
+  return top >= 0.8 && nums(quote) === nums(best) && quoteFound(best, text) ? best : null;
+}
+
 type Node = { path: string; text: string; evidence: Evidence[]; set: (text: string | null, ev: Evidence[]) => void };
 
 /** Every place in a guide that carries evidence, in one flat list. */
@@ -31,7 +61,10 @@ export function claims(d: Draft): Node[] {
   };
   add("needOwnApp", d.needOwnApp);
   add("wait.documented", d.wait.documented);
-  add("wait.reported", d.wait.reported);
+  add("wait.notice", d.wait.notice);
+  d.wait.reports.forEach((c, i) => add(`wait.reports.${i}`, c));
+  if (d.automation.route !== "console_only") add("automation", d.automation.summary);
+  d.scopeTiers.forEach((t, i) => out.push({ path: `scopeTiers.${i}`, text: `${t.tier} (${[t.lets, ...t.scopes].join(", ")}). Needs: ${t.needs}`, evidence: t.evidence, set: (x, ev) => { if (x) t.needs = x; t.evidence = ev; } }));
   add("beforeApproval", d.beforeApproval);
   d.prerequisites.forEach((c, i) => add(`prerequisites.${i}`, c));
   d.steps.forEach((s, i) => out.push({ path: `steps.${i}`, text: `${s.title}. ${s.detail}`, evidence: s.evidence, set: (t, ev) => { if (t) s.detail = t; s.evidence = ev; } }));
@@ -49,7 +82,7 @@ export function labelFor(ev: Evidence[], sources: Map<string, Source>): Label {
   return "unverified";
 }
 
-const KEY = /oauth|redirect|callback|client.?id|client.?secret|scope|review|verif|approv|submi|publish|production|test user|limit|token|expir|refresh|pkce|consent|business days|weeks|partner|marketplace|sandbox|register|create|plan|privacy|localhost|https/gi;
+const KEY = /oauth|redirect|callback|client.?id|client.?secret|scope|review|verif|approv|submi|publish|production|test user|limit|token|expir|refresh|pkce|consent|business days|weeks|months|hours|backlog|queue|manifest|\bcli\b|dynamic client|registration|restricted|sensitive|security assessment|\bcasa\b|unlisted|partner|marketplace|sandbox|register|create|plan|privacy|localhost|https/gi;
 
 /** Keep the passages about OAuth setup so long pages fit in the prompt. */
 export function condense(text: string, budget = 8000) {

@@ -25,10 +25,26 @@ export const draftSchema = z.object({
     kind: z.enum(["none", "review", "partner", "unknown"]),
     minDays: z.number().nullable().describe("Days for the approval that lets any customer connect. Never sandbox access, support replies or directory listing. Null unless a source gives a number"),
     maxDays: z.number().nullable().describe("Same rule as minDays"),
-    documented: claim.nullable().describe("What the provider says about review time"),
-    reported: claim.nullable().describe("What developers report, from third-party or forum sources"),
+    documented: claim.nullable().describe("Review time in the provider's own docs, including any first-response promise"),
+    notice: claim.nullable().describe("A backlog or delay notice written by the provider, even when a developer quotes it in a forum post. Null if there is none"),
+    reports: z.array(claim.extend({ when: z.string().nullable().describe("Month and year of the report if visible, such as May 2026, else null") })).describe("Up to 3 separate waits that individual developers describe, the longest one first. Name the number. Never a notice from the provider"),
   }),
   beforeApproval: claim.describe("What works before approval: test users, caps, warnings, or that no approval is needed"),
+  scopeTiers: z.array(
+    z.object({
+      tier: z.string().describe("Short name, such as Sensitive or Unlisted app"),
+      lets: z.string().describe("What the agent can do on this tier, at most 10 words"),
+      scopes: z.array(z.string()).describe("1 to 4 exact scope or product names. Empty if the tier is about the app type"),
+      needs: z.string().describe("What this tier triggers: review, assessment, limits and the wait if a source gives one"),
+      evidence: z.array(evidence),
+    }),
+  ).describe("0 or 2 to 4 rows, easiest first. Only when sources show that the choice of scopes or app type changes the approval, wait or limits. Otherwise empty"),
+  automation: z.object({
+    route: z.enum(["cimd", "dcr", "manifest", "api_cli", "console_only"]).describe("How the main API's OAuth app can be created. manifest: a config file or prefilled link is imported. api_cli: an API or command line creates it. cimd: only if live discovery proves client_id_metadata_document_supported: true on the main API, or an official source explicitly documents Client ID Metadata Documents for it. dcr: open dynamic client registration (RFC 7591) for the main API, with the same proof. Support on an MCP server never counts. console_only: nothing else is documented"),
+    summary: claim.describe("One or two sentences: what can be automated and where a person still has to act"),
+    docUrl: z.string().nullable().describe("Official page that documents the route"),
+    starterScopes: z.array(z.string()).describe("2 to 5 exact scope names from sources that suit a first test. Empty if none are named"),
+  }),
   consoleUrl: z.string().nullable().describe("URL where the OAuth app is created"),
   prerequisites: z.array(claim.extend({ blocker: z.boolean().describe("True if it can stop a small team outright") })),
   steps: z.array(
@@ -80,6 +96,15 @@ export type Guide = Draft & {
   labels: Record<string, Label>;
   checkLog: LogEntry[];
   review?: { date: string; notes: string[] };
+  /** Read from live metadata and the provider's docs. The mcp fields cover the MCP server only, never the main API. */
+  discoveredMeta?: {
+    authorizeUrl?: string; tokenUrl?: string; pkceMethods?: string[]; scopesSupported?: string[]; protectedResourceUrl?: string;
+    cimdSupported?: boolean; registrationEndpoint?: string; mcpCimdSupported?: boolean; mcpRegistrationEndpoint?: string;
+    /** Date of the live metadata check. Absent on guides made before it existed, where a missing field means "not checked". */
+    checkedAt?: string;
+  };
+  /** A person followed the guide in the real console with a timer. */
+  fieldTest?: { date: string; minutes: number; estimate: string; stoppedAt: string; worked: string[]; wrong: { found: string; fixed: string }[] };
 };
 
 export type RunEvent =

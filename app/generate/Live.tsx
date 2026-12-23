@@ -77,9 +77,9 @@ export default function Live({ q, fresh }: { q: string; fresh: boolean }) {
         <ol className="log" aria-live="polite">{steps.map((s) => <li key={s.id}><i className={`dot ${error && s.state === "run" ? "warn" : s.state}`} /><span>{s.text}</span></li>)}</ol>
         {error && <div role="alert" style={{ marginTop: 16 }}><p style={{ marginBottom: 14 }}>{error}</p><button className="btn" onClick={() => run(q, false)}>Try again</button></div>}
         {tests.length > 0 && <><h3 style={{ marginTop: 24 }}>Live checks</h3><ul className="list" style={{ marginTop: 8 }}>{tests.map((t, i) => <li key={i} className="small">{t.name}: {t.pass ? "responded" : t.pass === false ? "failed" : "unclear"}</li>)}</ul></>}
-        {sources.length > 0 && <><h3 style={{ marginTop: 24 }}>Pages read</h3><ul className="small" style={{ marginTop: 8, display: "grid", gap: 6 }}>{sources.map((s) => <li key={s.id}><a href={s.url} target="_blank" rel="noreferrer nofollow">{s.title}</a> <span className="soft">{s.kind === "official" ? "official" : "third party"}</span></li>)}</ul></>}
+        {sources.length > 0 && <><h3 style={{ marginTop: 24 }}>Pages read</h3><ul className="small pages" style={{ marginTop: 8, display: "grid", gap: 6 }}>{sources.map((s) => <li key={s.id}><a href={s.url} target="_blank" rel="noreferrer nofollow">{s.title}</a> <span className="soft">{s.kind === "official" ? "official" : "third party"}</span></li>)}</ul></>}
       </aside>
-      <div>{draft ? <GuideView live g={{ ...draft, app: draft.app || app }} /> : !error && <p className="soft" style={{ fontSize: 19, maxWidth: 520 }}>The guide will appear here as the agent writes it. First it reads the provider&apos;s docs, checks the live OAuth endpoints and looks for developer reports about approval.</p>}</div>
+      <div>{draft ? <GuideView live g={{ ...draft, app: draft.app || app }} /> : !error && <><p className="soft" style={{ fontSize: 19, maxWidth: 560 }}>The guide will appear here as the agent writes it. First it reads the provider&apos;s docs, checks the live OAuth endpoints and looks for developer reports about approval.</p><div className="bones" aria-hidden>{[48, 92, 78, 0, 86, 64, 90].map((w, i) => <i key={i} style={{ width: `${w}%` }} />)}</div></>}</div>
     </div>
   );
 }

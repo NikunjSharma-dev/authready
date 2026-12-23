@@ -31,3 +31,38 @@ Checks were done on 23 December 2026. Each guide also lists its own endpoint tes
 - Official docs hosted on readme.io were labelled third party. Fixed for common docs hosts.
 - One live run hung while writing. We did not find the exact cause. Each model call now has time and length limits, and the page tells you when a run fails.
 - The first "Stuck?" version drafted a reply telling Google that fixes were already made. Changes are now always shown as items to confirm.
+- A provider's promise was filed as a developer's report, and a developer's number leaked into the provider's estimate. Code now keeps them apart.
+- The model invented a report date for Pipedrive, a manifest route that does not exist, and a headline number for Notion. Code now rejects all three kinds.
+- "Research it again" showed an old copy of the guide. Fixed.
+- Bluesky was first reported as console only, because its login server is on `bsky.social` and the app is on `bsky.app`. The agent now also checks login hosts named on the pages it reads.
+
+## Live guides, before and after
+
+`scripts/eval.mts` scores the same six live guides (Zoom, Dropbox, Pipedrive, Notion, Google Drive, Xero).
+
+| | Before | After |
+|---|---|---|
+| Known facts found | 7 of 13 | 11 of 13 |
+| Console steps wrongly given to an agent | 5 | 0 |
+| Provider statements filed as developer reports | 1 | 0 |
+| Claims with a source | 90% | 96% |
+| Average time | 46 s | 33 s |
+
+Read this with care. We picked part of the fact list after seeing new output, so it favours the new version. Runs also vary: an earlier rerun found 12 of 13. The latest one missed Google Drive's 7-day test tokens and a developer's wait for Pipedrive.
+
+## Skipping registration: CIMD, client registration and RFC 9728
+
+Read from live metadata on 23 December 2026. We did not register a client or run a login.
+
+| App | Main API | MCP server only |
+|---|---|---|
+| Bluesky | Advertises CIMD | None found |
+| Airtable | Advertises CIMD and client registration. Its MCP server shares the login server, so the guide says to test your scopes first | Same |
+| Linear | Neither. It has prefilled links | CIMD and client registration |
+| Notion | No metadata found | CIMD and client registration |
+| Stripe | No metadata found | Client registration |
+| Slack, Gmail, Docusign, Zoom | Neither | Neither, or no MCP server found |
+
+Slack's main domain publishes metadata for "Sign in with Slack", which has a different authorize URL from its OAuth apps. So metadata counts for the main API only when it names the authorize URL in the docs.
+
+Live runs that ended with the right route took 43 seconds (Bluesky) and 74 seconds (Airtable, run at the same time).

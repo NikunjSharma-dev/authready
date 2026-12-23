@@ -41,15 +41,19 @@
         }
       ]
     },
-    "reported": {
-      "text": "One developer reported in August 2026 that listing took 4 months and 4 rounds of rejections.",
-      "evidence": [
-        {
-          "source": "S7",
-          "quote": "We went through 4 rounds of rejections over 4 months building Qevo"
-        }
-      ]
-    }
+    "notice": null,
+    "reports": [
+      {
+        "text": "One developer reported in August 2026 that listing took 4 months and 4 rounds of rejections.",
+        "evidence": [
+          {
+            "source": "S7",
+            "quote": "We went through 4 rounds of rejections over 4 months building Qevo"
+          }
+        ],
+        "when": "August 2026"
+      }
+    ]
   },
   "beforeApproval": {
     "text": "You can test in your own workspace and distribute without Marketplace approval, but unlisted apps get Tier 1 limits and at most 15 messages per request on conversations.history and conversations.replies.",
@@ -524,7 +528,6 @@
   "labels": {
     "needOwnApp": "documented",
     "wait.documented": "documented",
-    "wait.reported": "reported",
     "beforeApproval": "documented",
     "prerequisites.0": "documented",
     "prerequisites.1": "documented",
@@ -557,7 +560,11 @@
     "blockers.1": "documented",
     "blockers.2": "documented",
     "blockers.3": "documented",
-    "blockers.4": "reported"
+    "blockers.4": "reported",
+    "wait.reports.0": "reported",
+    "automation": "documented",
+    "scopeTiers.0": "documented",
+    "scopeTiers.1": "documented"
   },
   "checkLog": [
     {
@@ -795,5 +802,57 @@
       "The agent rated Slack as having no approval wait, because unlisted apps are allowed. We changed it to the Marketplace review time, because unlisted apps are limited to 1 history request a minute and 15 messages, which most agents cannot live with.",
       "Review times of 10 business days, then up to 10 weeks, match the Slack review guide."
     ]
+  },
+  "automation": {
+    "route": "manifest",
+    "summary": {
+      "text": "Slack creates an app from a manifest, and a link can carry that manifest into the form. An agent prepares it. You sign in, check it and press Create.",
+      "evidence": [
+        {
+          "source": "S14",
+          "quote": "If you want to share your manifest as a link, you can use the following URL pattern"
+        },
+        {
+          "source": "S14",
+          "quote": "The URL takes users right into the app creation flow."
+        }
+      ]
+    },
+    "docUrl": "https://docs.slack.dev/app-manifests",
+    "starterScopes": [
+      "chat:write",
+      "channels:read"
+    ]
+  },
+  "scopeTiers": [
+    {
+      "tier": "Unlisted app",
+      "lets": "Works in any workspace that installs it",
+      "scopes": [],
+      "needs": "No Marketplace review. Reading message history is held to Tier 1 limits and at most 15 messages per request.",
+      "evidence": [
+        {
+          "source": "S16",
+          "quote": "get Tier 1 limits and at most 15 messages per request from"
+        }
+      ]
+    },
+    {
+      "tier": "Marketplace app",
+      "lets": "Reads message history at normal limits",
+      "scopes": [],
+      "needs": "Up to 10 business days for first feedback, then up to 10 weeks for functional review.",
+      "evidence": [
+        {
+          "source": "S5",
+          "quote": "Currently, the preliminary part of the review takes up to 10 business days to receive feedback, while the functional review takes up to 10 weeks for new submissions"
+        }
+      ]
+    }
+  ],
+  "discoveredMeta": {
+    "authorizeUrl": "https://slack.com/oauth/v2/authorize",
+    "tokenUrl": "https://slack.com/api/oauth.v2.access",
+    "checkedAt": "2026-12-23"
   }
 }

@@ -1,20 +1,29 @@
 "use client";
 import { useEffect, useState } from "react";
-import { composioLine, LABEL, LEVEL, mins, OWNER, waitText } from "@/lib/format";
+import { BIAS, composioLine, LABEL, LEVEL, mins, OWNER, waitNote, waitRows, waitText } from "@/lib/format";
 import type { Guide, Label } from "@/lib/schema";
+import Prepare from "./Prepare";
 
 type Deep<T> = T extends (infer U)[] ? (Deep<U> | undefined)[] : T extends object ? { [K in keyof T]?: Deep<T[K]> } : T;
 export type PartialGuide = Deep<Guide>;
 type Ev = Deep<{ source: string; quote: string }[]>;
 const web = (u?: string) => (u && /^https?:\/\//.test(u) ? u : undefined);
 
+export const Tick = ({ on }: { on: boolean }) => <svg className={`tick ${on ? "" : "off"}`} viewBox="0 0 16 16" aria-hidden><path d="M3.5 8.5l3 3 6-7" /></svg>;
+
 export function Copy({ text, children = "Copy", className = "copy" }: { text: string; children?: React.ReactNode; className?: string }) {
-  const [state, set] = useState("");
+  const [state, set] = useState<"" | "Copied" | "Copy failed">("");
+  const [last, setLast] = useState("Copied");
   return (
     <button type="button" className={className} onClick={async () => {
-      try { await navigator.clipboard.writeText(text); set("Copied"); } catch { set("Copy failed"); }
+      let r: "Copied" | "Copy failed" = "Copied";
+      try { await navigator.clipboard.writeText(text); } catch { r = "Copy failed"; }
+      setLast(r); set(r);
       setTimeout(() => set(""), 1600);
-    }}><span aria-live="polite">{state || children}</span></button>
+    }}>
+      <span className="swap"><span data-off={state ? "" : undefined}>{children}</span><span data-off={state ? undefined : ""} aria-hidden style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>{last === "Copied" && <Tick on={!!state} />}{last}</span></span>
+      <span className="sr-only" aria-live="polite">{state}</span>
+    </button>
   );
 }
 
@@ -39,7 +48,7 @@ function Claims({ g, name, title }: { g: PartialGuide; name: "prerequisites" | "
   if (!items?.length) return null;
   return (
     <section><h2>{title}</h2><ul className="list">{items.map((c, i) => c?.text && (
-      <li key={i}>{name === "prerequisites" && (c as { blocker?: boolean }).blocker && <b style={{ color: "var(--pink)" }}>Can block you. </b>}{c.text}<Evidence g={g} path={`${name}.${i}`} ev={c.evidence} /></li>
+      <li key={i}>{name === "prerequisites" && (c as { blocker?: boolean }).blocker && <b style={{ color: "var(--bad)" }}>Can block you. </b>}{c.text}<Evidence g={g} path={`${name}.${i}`} ev={c.evidence} /></li>
     ))}</ul></section>
   );
 }
@@ -63,43 +72,49 @@ export default function GuideView({ g, live = false, children }: { g: PartialGui
   const work = steps.filter((s) => s?.owner && s.owner !== "provider");
   const agentish = work.filter((s) => s?.owner !== "you").length;
   const d = g.difficulty, h = g.handsOn, w = g.wait;
+  const rows = waitRows({ kind: "unknown", minDays: null, maxDays: null, documented: null, notice: null, reports: [], ...w } as Guide["wait"]);
   const Head = live ? "div" : "header";
   return (
     <>
-      <Head className={live ? "" : "ice"}>
-        <div className={live ? "" : "wrap"} style={{ paddingBlock: live ? 0 : "28px 40px" }}>
+      <Head id={live ? undefined : "overview"} className={live ? "" : "ice"}>
+        <div className={live ? "" : "wrap"} style={{ paddingBlock: live ? 0 : "clamp(30px, 5vw, 56px) 36px" }}>
           <h1 style={{ fontSize: live ? 32 : "clamp(34px, 5vw, 52px)" }}>{g.app?.name} OAuth app</h1>
           <p style={{ fontSize: 19, maxWidth: 720, marginTop: 14 }}>{g.headline}</p>
           {children}
           <dl className="verdict">
-            <div><dt>Getting it approved</dt><dd><p className="big" style={{ color: "var(--ink)" }}>{d?.launch ? LEVEL[d.launch] : "…"}</p><p>{d?.testing ? `${LEVEL[d.testing]} to test with first users` : ""}</p></dd></div>
-            <div><dt>Your hands-on work</dt><dd><p className="big" style={{ color: "var(--ink)" }}>{h?.minMinutes != null && h.maxMinutes != null ? mins(h.minMinutes, h.maxMinutes) : "…"}</p><p>Our estimate</p></dd></div>
-            <div><dt>Waiting on {g.app?.name || "them"}</dt><dd><p className="big" style={{ color: "var(--ink)" }}>{waitText(w as Guide["wait"])}</p><p>{w?.maxDays != null && g.labels && !g.labels["wait.documented"] ? "Developer reports only, not official. " : ""}{w?.kind === "partner" ? "Needs partner or business approval" : w?.kind === "review" ? "Review before full launch" : w?.kind === "none" ? "No review found for this route" : w?.kind === "unknown" ? "We found no clear answer" : ""}</p></dd></div>
-            <div><dt>An agent can help with</dt><dd><p className="big" style={{ color: "var(--ink)" }}>{work.length ? `${agentish} of ${work.length} steps` : "…"}</p><p>{work.length ? `${work.filter((s) => s?.owner === "agent").length} on its own, the rest with you` : ""}</p></dd></div>
+            <div><dt>Getting it approved</dt><dd><p className="big">{d?.launch ? LEVEL[d.launch] : "…"}</p><p>{d?.testing ? `${LEVEL[d.testing]} to test with first users` : ""}</p></dd></div>
+            <div><dt>Your hands-on work</dt><dd><p className="big">{h?.minMinutes != null && h.maxMinutes != null ? mins(h.minMinutes, h.maxMinutes) : "…"}</p><p>{g.fieldTest ? `Our estimate. A real run took ${g.fieldTest.minutes} min, ${g.fieldTest.stoppedAt}` : "Our estimate, not timed"}</p></dd></div>
+            <div className={w?.kind && w.kind !== "none" && w.kind !== "unknown" ? "waits" : ""}><dt>Waiting on {g.app?.name || "them"}</dt><dd><p className="big">{waitText(w as Guide["wait"])}</p><p>{w?.kind === "partner" ? "Needs partner or business approval" : w?.kind === "review" ? "Review before full launch" : w?.kind === "none" ? "No review found for this route" : w?.kind === "unknown" ? "We found no clear answer" : ""}</p>{g.labels && waitNote(g as Guide) && <p style={{ marginTop: 4 }}>{waitNote(g as Guide)}</p>}</dd></div>
+            <div><dt>An agent can help with</dt><dd><p className="big">{work.length ? `${agentish} of ${work.length} steps` : "…"}</p><p>{work.length ? `${work.filter((s) => s?.owner === "agent").length} on its own, the rest with you` : ""}</p></dd></div>
           </dl>
           {steps.length > 1 && <>
-            <div className="track" role="img" aria-label={`Order of work: ${steps.map((s, i) => `${i + 1} ${s?.owner ? OWNER[s.owner as keyof typeof OWNER] : ""}`).join(", ")}`}>
-              {steps.map((s, i) => <div key={i} className={s?.owner || ""} title={`${i + 1}. ${s?.title}`} style={{ flexGrow: s?.owner === "provider" ? 5 : Math.min(4, 1 + (s?.minutes || 0) / 40) }}>{s?.owner === "provider" ? "Wait" : i + 1}</div>)}
+            <div className="track" aria-label="Order of work">
+              {steps.map((s, i) => <a key={i} href={`#step-${i + 1}`} className={s?.owner || ""} aria-label={`Step ${i + 1}: ${s?.title}`} title={`${i + 1}. ${s?.title}`} style={{ flexGrow: s?.owner === "provider" ? 5 : Math.min(4, 1 + (s?.minutes || 0) / 40) }}>{s?.owner === "provider" ? "Wait" : i + 1}</a>)}
             </div>
-            <div className="key"><span><i style={{ background: "#1d7f9f" }} />Agent</span><span><i style={{ background: "#12536a" }} />Agent + you</span><span><i style={{ background: "var(--ink)" }} />You</span><span><i style={{ background: "var(--wait)" }} />Waiting on the provider</span><span>Numbers match the steps below. Widths are rough.</span></div>
+            <div className="key"><span><i style={{ background: "var(--agent)" }} />Agent</span><span><i style={{ background: "var(--both)" }} />Agent + you</span><span><i style={{ background: "var(--you)" }} />You</span><span><i style={{ background: "var(--amber)" }} />Waiting on the provider</span><span>Numbers match the steps below. Widths are rough.</span></div>
           </>}
         </div>
       </Head>
-      {g.startHere && <div className="start" style={live ? { borderRadius: 8, marginTop: 28 } : undefined}><div className="wrap"><b>Start here</b><p>{g.startHere}</p>{web(g.consoleUrl || undefined) && <a className="btn" style={{ background: "#fff", color: "var(--ink)" }} href={web(g.consoleUrl!)} target="_blank" rel="noreferrer">Open the console</a>}</div></div>}
+      {g.startHere && <div className={`start ${live ? "flat" : ""}`}><div className="wrap"><div><b>Start here</b><p>{g.startHere}</p>{web(g.consoleUrl || undefined) && <a className="btn light" href={web(g.consoleUrl!)} target="_blank" rel="noreferrer">Open the console</a>}</div></div></div>}
 
       <div className={live ? "" : "wrap"}>
         <div className="band cols">
           {g.needOwnApp?.text && <section><h2>Do you need your own app?</h2><div>{g.needOwnApp.text}<Evidence g={g} path="needOwnApp" ev={g.needOwnApp.evidence} /></div>{g.composio?.status && <p style={{ marginTop: 12 }}>{composioLine(g as Guide)} <a href="https://docs.composio.dev/toolkits/managed-auth" target="_blank" rel="noreferrer">Composio&apos;s list</a></p>}</section>}
-          {g.beforeApproval?.text && <section><h2>What works before approval</h2><div>{g.beforeApproval.text}<Evidence g={g} path="beforeApproval" ev={g.beforeApproval.evidence} /></div>
-            {(w?.documented?.text || w?.reported?.text) && <ul className="list" style={{ marginTop: 16 }}>{w?.documented?.text && <li><b>Review time, per the provider. </b>{w.documented.text}<Evidence g={g} path="wait.documented" ev={w.documented.evidence} /></li>}{w?.reported?.text && <li><b>Review time, per developers. </b>{w.reported.text}<Evidence g={g} path="wait.reported" ev={w.reported.evidence} /></li>}</ul>}
-          </section>}
+          {g.beforeApproval?.text && <section><h2>What works before approval</h2><div>{g.beforeApproval.text}<Evidence g={g} path="beforeApproval" ev={g.beforeApproval.evidence} /></div></section>}
+          {!!rows.length && <section><h2>How long approval takes</h2><ul className="list">{rows.map((r) => r.c.text && <li key={r.path}><b>{r.who}. </b>{r.c.text}<Evidence g={g} path={r.path} ev={r.c.evidence} /></li>)}</ul>{!!w?.reports?.length && <p className="soft small">{BIAS}</p>}</section>}
+          {!!g.fieldTest && <section><h2>We did this for real</h2><p>{g.fieldTest.date}: {g.fieldTest.minutes} minutes by hand, {g.fieldTest.stoppedAt}. We had estimated {g.fieldTest.estimate}.</p><ul className="list" style={{ marginTop: 12 }}>{g.fieldTest.wrong?.map((x, i) => x && <li key={i}><b>Our guide was wrong. </b>{x.found}<br /><span className="soft">Fixed: {x.fixed}</span></li>)}{g.fieldTest.worked?.map((x, i) => <li key={`w${i}`}><b>Worked. </b>{x}</li>)}</ul></section>}
         </div>
+
+        {!!g.scopeTiers?.length && <section style={{ paddingBottom: 60 }}><h2>Your scopes decide the path</h2><ul className="tiers">{g.scopeTiers.map((t, i) => t?.tier && <li key={i}><h3>{t.tier}</h3><div><p className="soft">{t.lets}</p>{!!t.scopes?.length && <p style={{ marginTop: 8 }}>{t.scopes.map((x, j) => <code key={j}>{x}</code>)}</p>}</div><div>{t.needs}<Evidence g={g} path={`scopeTiers.${i}`} ev={t.evidence} /></div></li>)}</ul></section>}
+
+        {!live && <Prepare g={g as Guide} />}
 
         {!!steps.length && <section id="steps" style={{ paddingBottom: 48 }}>
           <h2>Steps{!live && done.length > 0 && <span className="soft" style={{ fontSize: 16, marginLeft: 12 }}>{done.filter((i) => i < steps.length).length} of {steps.length} done</span>}</h2>
-          {steps.map((s, i) => s && <article key={i} className={`step ${done.includes(i) ? "done" : ""}`}>
-            <input type="checkbox" aria-label={`Mark step ${i + 1} done`} checked={done.includes(i)} disabled={live} onChange={() => toggle(i)} />
-            <div className="who">{s.owner ? OWNER[s.owner as keyof typeof OWNER] : ""}<span>{s.minutes ? `about ${s.minutes} min` : s.owner === "provider" ? "waiting" : ""}</span></div>
+          {!live && <div className="meter" aria-hidden><i style={{ width: `${(done.filter((i) => i < steps.length).length / steps.length) * 100}%` }} /></div>}
+          {steps.map((s, i) => s && <article key={i} id={`step-${i + 1}`} className={`step ${done.includes(i) ? "done" : ""}`}>
+            <input type="checkbox" className="check" aria-label={`Mark step ${i + 1} done`} checked={done.includes(i)} disabled={live} onChange={() => toggle(i)} />
+            <div className={`who ${s.owner || ""}`}>{s.owner ? OWNER[s.owner as keyof typeof OWNER] : ""}<span>{s.minutes ? `about ${s.minutes} min` : s.owner === "provider" ? "waiting" : ""}</span></div>
             <div className="body">
               <h3>{i + 1}. {s.title}</h3>
               <div>{s.detail}<Evidence g={g} path={`steps.${i}`} ev={s.evidence} /></div>
@@ -110,7 +125,7 @@ export default function GuideView({ g, live = false, children }: { g: PartialGui
           </article>)}
         </section>}
 
-        <div className="cols" style={{ paddingBottom: 48 }}>
+        <div id="requirements" className="cols" style={{ paddingBottom: 60 }}>
           <Claims g={g} name="prerequisites" title="Have these ready" />
           <Claims g={g} name="approvalChecklist" title="What reviewers ask for" />
           <Claims g={g} name="gotchas" title="Watch out for" />

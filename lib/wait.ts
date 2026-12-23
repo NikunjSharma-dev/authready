@@ -1,0 +1,37 @@
+import type { Draft } from "./schema";
+
+const WORDS: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 };
+const UNIT: Record<string, number> = { hour: 1 / 24, day: 1, week: 7, month: 30 };
+
+/** Every length of time in a passage, in days. "10+ weeks" gives 70, and 10 business days give 14. */
+export function daysIn(text: string) {
+  const re = /\b(\d+(?:\.\d+)?|an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b\s*\+?(?:\s*(?:-|–|to)\s*(\d+)\s*\+?)?[\s-]*(full |whole |calendar |business |working )?(hour|day|week|month)s?\b/gi;
+  return [...text.matchAll(re)].flatMap((m) => {
+    const size = UNIT[m[4].toLowerCase()] * (/business|working/i.test(m[3] || "") ? 1.4 : 1);
+    return [WORDS[m[1].toLowerCase()] || m[1], ...(m[2] ? [m[2]] : [])].map((n) => Number(n) * size);
+  });
+}
+
+/** The longest wait a developer reported. A number counts only if the claim and its quote both contain it. */
+export function longestReport(w: Pick<Draft["wait"], "reports">) {
+  const all = w.reports.flatMap((r) => {
+    const quoted = r.evidence.flatMap((e) => daysIn(e.quote));
+    return daysIn(r.text).filter((d) => quoted.some((q) => Math.abs(q - d) < 0.5));
+  });
+  return all.length ? Math.max(...all) : null;
+}
+
+/** A developer repeating what the provider says is not a report of their own wait. */
+export const quotesProvider = (text: string, app: string) => {
+  const name = app.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`\\bwe conduct app reviews|\\b(website|docs|documentation|banner|page|${name}( team| staff)?)\\b[^.]{0,30}\\b(says?|notes?|states?|warns?|displays?|displayed|aims?|estimates?)\\b`, "i").test(text);
+};
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+/** Models guess dates. Keep one only if its year is on the page, else use the page's own publication date. */
+export function reportDate(when: string | null, page: string) {
+  const year = when?.match(/\b20\d\d\b/)?.[0];
+  if (year && page.includes(year)) return when;
+  const p = page.match(/^Page published (\d{4})-(\d{2})/);
+  return p ? `thread from ${MONTHS[Number(p[2]) - 1]} ${p[1]}` : null;
+}

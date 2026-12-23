@@ -16,12 +16,22 @@ Existing setup docs, including good ones, cover the clicks. They seldom say how 
 2. **Testing and launch are rated separately.** Most providers let you connect first users before approval.
 3. **Every claim carries a quote.** Code checks that the quote is on the cited page. A second model pass checks that it supports the claim, then corrects or downgrades it. The guide shows those changes.
 4. **Four labels:** tested, documented, reported, unverified. "Unknown" is a valid answer and has its own section.
-5. **The agent stops at the login.** It checks public endpoints with a made-up client ID and finds where sign-in starts. It does not create accounts, register clients or submit anything.
-6. **One pipeline.** Ready guides and live guides come from the same agent.
-7. **Help with your exact blocker.** Each guide has a "Stuck?" box. Paste an error or a reviewer's email and the agent researches it, checks its quotes the same way, and drafts a reply. The draft never says work is done. Those lines come as brackets to confirm. Emails and secrets are hidden first, and nothing pasted is saved.
-8. **Guides are for agents too.** Add `.md` to any guide URL, or use `/llms.txt`.
+5. **Do everything possible before the login.** Slack and Linear guides open the provider's form already filled in with your values. Every guide builds a task for your coding agent from checked facts. If a provider documents a manifest, API or command line, the guide says so. We never guess a manifest format.
+6. **Three kinds of waiting time.** What the provider's docs say, any notice it posted, and what individual developers waited. They are never merged into one number.
+7. **Code overrules the model.** It rejects invented quotes, dates and routes, and moves any console step the model gave to an agent back to a person.
+8. **The agent stops at the login.** It checks public endpoints with a made-up client ID and finds where sign-in starts. It does not create accounts, register clients or submit anything.
+9. **One pipeline.** Ready guides and live guides come from the same agent.
+10. **Help with your exact blocker.** Each guide has a "Stuck?" box. Paste an error or a reviewer's email and the agent researches it, checks its quotes the same way, and drafts a reply. The draft never says work is done. Those lines come as brackets to confirm. Emails and secrets are hidden first, and nothing pasted is saved.
+11. **Guides are for agents too.** Add `.md` or `.json` to any guide URL, or use `/llms.txt`.
+12. **Newer OAuth standards are checked live.** The agent looks for Client ID Metadata Documents (CIMD), dynamic client registration (RFC 7591) and protected resource metadata (RFC 9728). An MCP server's support never counts for the main API. Neither does metadata on the main domain that names a different authorize URL from the docs. Slack's, for example, describes "Sign in with Slack".
 
 We left out all 100 guides, accounts, comparison pages and automated form filling.
+
+## Architecture boundary: why AuthReady stops before token brokerage
+
+Running OAuth (PKCE, token exchange, refresh, a token vault per customer) belongs in a deterministic server-side broker such as Composio, never in an LLM prompt. So AuthReady has no connect button and stores no credentials or tokens. It saves only guides and daily usage counts.
+
+It covers what comes before the broker. It checks live whether registration can be skipped and writes the metadata file or registration request if so. Otherwise it prepares the console and review work that needs a person. Then it hands back a server config with only the values it could confirm.
 
 ## How it works
 
@@ -32,7 +42,12 @@ We left out all 100 guides, accounts, comparison pages and automated form fillin
 | Agent loop and prompts | `lib/agent.ts` |
 | Help with a pasted error or rejection | `lib/unstick.ts` |
 | Quote checks and labels | `lib/evidence.ts` |
-| Live endpoint tests | `lib/tests.ts` |
+| Finding manifests, APIs and command lines | `lib/leads.ts` |
+| Which steps need a person | `lib/owners.ts` |
+| Sorting and reading waiting times | `lib/wait.ts` |
+| Filled-in links, client metadata, server config and the coding agent task | `lib/prepare.ts` |
+| Live endpoint tests and metadata discovery | `lib/tests.ts` |
+| What the metadata proves about the main API | `lib/protocol.ts` |
 | Search, page reading, blocked private hosts | `lib/net.ts` |
 | Model choice, fallbacks and time limits | `lib/llm.ts` |
 | Guide format | `lib/schema.ts` |
@@ -48,6 +63,7 @@ npm install
 cp .env.example .env.local   # add GOOGLE_GENERATIVE_AI_API_KEY and BLOB_READ_WRITE_TOKEN
 npm run dev
 npm test
+npx tsx scripts/eval.mts data/guides   # score a folder of guides
 npm run guides -- "Zoom" "Notion"   # add guides to data/guides
 ```
 
@@ -56,10 +72,12 @@ npm run guides -- "Zoom" "Notion"   # add guides to data/guides
 ## Limitations
 
 - Steps behind a login come from docs, not from a completed setup. No app was taken through a real approval.
-- Difficulty and hands-on time are the model's estimates.
+- Difficulty and hands-on time are the model's estimates, not timed.
+- The Slack and Linear links follow their published formats. We have not pressed Create on them.
+- CIMD and registration support come from what a server advertises. We did not register a client or run a login with either.
 - A matching quote proves the words are on the page, not that the provider still works that way. Reports skew slow, because people post when they are stuck.
 - Live guides use a smaller model. They are thinner than the ready ones and vary between runs.
-- Free model and search tiers can be slow or run out. The app retries, falls back and then says so. Live runs are capped at 80 a day, and "Stuck?" answers at 200.
+- Free model and search tiers can be slow or run out. The app retries, falls back and then says so. Live runs are capped at 50 a day and "Stuck?" answers at 60, which keeps hosting on the free plan.
 - "Stuck?" answers get the quote check but not the second model pass. Hiding secrets is pattern matching, so remove them yourself too.
 - Pages that block readers or need JavaScript can be missed.
 

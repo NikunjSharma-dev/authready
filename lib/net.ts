@@ -120,7 +120,8 @@ export async function readPage(url: string): Promise<{ title: string; text: stri
     const body = await readCapped(res);
     const text = body.split("Markdown Content:")[1]?.trim() || "";
     const bad = /Target URL returned error|Just a moment|Verify you are human|Access Denied/i.test(body.slice(0, 1200));
-    if (res.ok && !bad && text.length > 400) return { title: body.match(/^Title: (.*)/m)?.[1] || url, text };
+    const published = body.match(/^Published Time: (\d{4}-\d{2})/m)?.[1];
+    if (res.ok && !bad && text.length > 400) return { title: body.match(/^Title: (.*)/m)?.[1] || url, text: (published ? `Page published ${published}\n\n` : "") + text };
   } catch {}
   const r = await safeFetch(url);
   if (r.status !== 200) throw new Error(`HTTP ${r.status}`);

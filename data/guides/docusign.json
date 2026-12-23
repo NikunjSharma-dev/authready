@@ -40,23 +40,37 @@
         }
       ]
     },
-    "reported": {
-      "text": "Forum posts from late 2024 and early 2025 report waits from over a week to more than two months, and a Docusign employee said in November 2024 that reviews can take up to 7 days.",
+    "notice": {
+      "text": "A Docusign employee wrote in November 2024 that Go-Live reviews can take up to 7 days.",
       "evidence": [
         {
           "source": "S6",
           "quote": "Go-Live reviews can take up to 7 days, we are processing them as we are able to."
-        },
-        {
-          "source": "S11",
-          "quote": "The first two times I tried it took 10-14 days and in the end the review was declined."
-        },
-        {
-          "source": "S11",
-          "quote": "Actually, we only managed to get our integration key into the production environment today after more than two months."
         }
       ]
-    }
+    },
+    "reports": [
+      {
+        "when": "late 2024 or early 2025",
+        "text": "One developer needed more than two months to reach production.",
+        "evidence": [
+          {
+            "source": "S11",
+            "quote": "Actually, we only managed to get our integration key into the production environment today after more than two months."
+          }
+        ]
+      },
+      {
+        "when": "late 2024 or early 2025",
+        "text": "Another waited 10 to 14 days each time and was then declined.",
+        "evidence": [
+          {
+            "source": "S11",
+            "quote": "The first two times I tried it took 10-14 days and in the end the review was declined."
+          }
+        ]
+      }
+    ]
   },
   "beforeApproval": {
     "text": "You can build and test against developer (demo) accounts before approval, but documents there are watermarked and not legally binding, so it is not usable for real customer agreements.",
@@ -557,7 +571,6 @@
   "labels": {
     "needOwnApp": "documented",
     "wait.documented": "documented",
-    "wait.reported": "reported",
     "beforeApproval": "documented",
     "prerequisites.0": "documented",
     "prerequisites.1": "documented",
@@ -589,7 +602,10 @@
     "blockers.0": "reported",
     "blockers.1": "reported",
     "blockers.2": "documented",
-    "blockers.3": "documented"
+    "blockers.3": "documented",
+    "wait.notice": "reported",
+    "wait.reports.0": "reported",
+    "wait.reports.1": "reported"
   },
   "checkLog": [
     {
@@ -838,5 +854,36 @@
       "The 24 to 48 hour manual Go-Live review matches Docusign's page.",
       "Not confirmed: how long joining the Partner Program takes. Docusign publishes no number."
     ]
+  },
+  "automation": {
+    "route": "console_only",
+    "summary": {
+      "text": "We found no documented way to create this app by API, command line or manifest.",
+      "evidence": []
+    },
+    "docUrl": null,
+    "starterScopes": [
+      "signature"
+    ]
+  },
+  "scopeTiers": [],
+  "discoveredMeta": {
+    "authorizeUrl": "https://account-d.docusign.com/oauth/auth",
+    "tokenUrl": "https://account-d.docusign.com/oauth/token",
+    "scopesSupported": [
+      "ns_notary_write",
+      "data_deletion_gds",
+      "connect_ticket_event_write",
+      "esign_reports_backfill",
+      "docgen_read",
+      "account_product_read",
+      "fast_pag_write",
+      "dtl_esign_write",
+      "ai_jobs_engine_read",
+      "notary_write",
+      "ie_sf_read",
+      "manage_app_keys"
+    ],
+    "checkedAt": "2026-12-23"
   }
 }

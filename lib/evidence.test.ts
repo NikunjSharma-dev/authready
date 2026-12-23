@@ -1,9 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { condense, labelFor, quoteFound } from "./evidence";
+import { around, condense, labelFor, quoteFound, repairQuote } from "./evidence";
 import { mins, waitText } from "./format";
 import { assertPublic } from "./net";
+import { provesRoute, shortcuts } from "./leads";
+import { needsPerson } from "./owners";
+import { agentBrief, PREFILL, registerCommand } from "./prepare";
+import type { Guide } from "./schema";
 import { redact, replyText } from "./unstick";
+import { daysIn, longestReport, quotesProvider, reportDate } from "./wait";
 
 test("a copied quote is found through markdown and typography", () => {
   const page = "Apps in **Testing** mode expire [refresh tokens](https://x.y) after 7 days – “always”.";
@@ -37,7 +42,8 @@ test("a drafted reply never states a change as fact", () => {
   assert.equal(out, "Hello.\n\n- [Confirm: We added the disclosure at URL]\n- [Confirm: We recorded a new video]\n\nPlease look again.");
 });
 test("times read naturally", () => {
-  const w = (minDays: number | null, maxDays: number | null, kind: "none" | "review" = "review") => waitText({ kind, minDays, maxDays, documented: null, reported: null });
+  const w = (minDays: number | null, maxDays: number | null, kind: "none" | "review" = "review") => waitText({ kind, minDays, maxDays, documented: null, notice: null, reports: [] });
+  assert.equal(w(28, null), "4+ weeks");
   assert.equal(w(null, null), "Not published");
   assert.equal(w(null, null, "none"), "None");
   assert.equal(w(3, 5), "3–5 days");
@@ -48,4 +54,66 @@ test("times read naturally", () => {
 test("private and non-https hosts are refused", async () => {
   for (const u of ["http://example.com", "https://127.0.0.1", "https://localhost", "https://[::1]/", "https://169.254.169.254/latest", "https://user@example.com", "https://localtest.me"])
     await assert.rejects(assertPublic(u));
+});
+test("the checker sees the passage around a quote that markdown broke up", () => {
+  const page = "Intro. ".repeat(300) + "The [initial\nresponse](https://x.y/z) arrives within **72 hours**. AFTER" + " End.".repeat(300);
+  assert.ok(around("The initial response arrives within 72 hours", page).includes("AFTER"));
+  assert.equal(around("words that are nowhere here", page), "words that are nowhere here");
+});
+test("lengths of time are read from plain sentences", () => {
+  assert.deepEqual(daysIn("over 10+ weeks, 10 business days, 10-14 days, two months, a month"), [70, 14, 10, 14, 60, 30]);
+  assert.deepEqual(daysIn("version 10 of the app"), []);
+});
+test("a reported wait counts only when its quote has the same number", () => {
+  const r = (text: string, quote: string) => ({ text, when: null, evidence: [{ source: "S1", quote }] });
+  assert.equal(longestReport({ reports: [r("Waited 7 weeks.", "for the last 7 Weeks"), r("Waited over 10 weeks.", "been over 10 weeks with no first response")] }), 70);
+  assert.equal(longestReport({ reports: [r("Waited 20 weeks.", "it took a very long time")] }), null);
+});
+test("console work needs a person and code does not", () => {
+  const s = (title: string, detail: string, phase: "create" | "configure" | "approve" | "test") => needsPerson({ title, detail, phase });
+  assert.ok(s("Select API Scopes", "On the Scopes page, select Add Scopes.", "configure"));
+  assert.ok(s("Submit", "Send it.", "approve"));
+  assert.ok(!s("Build the install flow", "Send users to the consent page, then exchange the code.", "configure"));
+  assert.ok(!s("Choose the narrowest scopes", "Map each feature to one scope.", "create"));
+});
+test("prefilled links carry the developer's values and shell text is quoted", () => {
+  const i = { name: "Jo's agent", redirect: "https://a.dev/cb?x=1&y=2", scopes: ["chat:write"] };
+  const m = JSON.parse(new URL(PREFILL.slack.build(i).url).searchParams.get("manifest_json")!);
+  assert.deepEqual(m.oauth_config, { redirect_urls: [i.redirect], scopes: { bot: ["chat:write"] } });
+  assert.equal(new URL(PREFILL.linear.build(i).url).searchParams.get("oauth.redirect_uris"), i.redirect);
+  assert.ok(registerCommand("https://x.dev/register", i).includes("Jo'\\''s agent"));
+});
+test("the coding agent task leaves tokens to Composio when its callback is used", () => {
+  const g = { app: { name: "X", domain: "x.dev", about: "" }, slug: "x", gotchas: [], labels: {}, automation: {} } as unknown as Guide;
+  assert.ok(agentBrief(g, { name: "a", redirect: "https://backend.composio.dev/api/v3/toolkits/auth/callback", scopes: [] }).includes("do not write a callback route"));
+  assert.ok(agentBrief(g, { name: "a", redirect: "https://a.dev/cb", scopes: [] }).includes("Write the callback route"));
+});
+test("a nearly right quote is replaced by the page's own sentence, unless a number changed", () => {
+  const page = "Other text here. On the **Scopes** page, select [Add Scopes](https://x.y) and choose at least 2 scopes for the app. More text.";
+  assert.equal(repairQuote("On the Scopes page select Add Scopes and choose at least 2 scopes for your app", page), "On the Scopes page, select Add Scopes and choose at least 2 scopes for the app.");
+  assert.equal(repairQuote("On the Scopes page select Add Scopes and choose at least 5 scopes for your app", page), null);
+  assert.equal(repairQuote("Review of every public app takes exactly the same time everywhere", page), null);
+});
+test("a provider's promise repeated by a developer is told apart from a wait", () => {
+  assert.ok(quotesProvider("Zoom notes a 72-hour first-response SLA.", "Zoom"));
+  assert.ok(quotesProvider("The website says it can take up to 21 business days", "Pipedrive"));
+  assert.ok(!quotesProvider("It has now been over 10 weeks with no first response.", "Zoom"));
+});
+test("official sentences about manifests and CLIs are found by code", () => {
+  const src = (kind: "official" | "community", text: string) => ({ id: "S1", kind, title: "", url: "", fetchedAt: "", text });
+  const zoom = "You define your app's configuration in the manifest JSON, then upload the JSON file using either the app build flow or an API to create a new general app.";
+  assert.equal(shortcuts([src("official", `Intro.\n${zoom}\nMore.`)])[0].route, "manifest");
+  assert.equal(shortcuts([src("community", zoom)]).length, 0);
+  assert.equal(shortcuts([src("official", "Click Create app in the dashboard and enter a name for your new app.")]).length, 0);
+});
+test("a route needs a quote about creating the app itself", () => {
+  assert.ok(!provesRoute("manifest", "create the manifest for your app, and add it to your app's listing in Developer Hub"));
+  assert.ok(!provesRoute("api_cli", "Every app that talks to Pipedrive starts with the same setup before you write any business logic."));
+  assert.ok(provesRoute("api_cli", "Developer platform apps are created and deployed via the HubSpot CLI."));
+  assert.ok(provesRoute("manifest", "You can register a GitHub App from a manifest."));
+});
+test("a report's date must come from its page", () => {
+  assert.equal(reportDate("Nov 2023", "Page published 2026-10\n\nOur app has been in review."), "thread from October 2026");
+  assert.equal(reportDate("May 2026", "Submitted on February 17, 2026."), "May 2026");
+  assert.equal(reportDate("Nov 2023", "No dates here."), null);
 });

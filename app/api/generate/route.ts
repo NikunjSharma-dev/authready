@@ -1,6 +1,7 @@
+import { revalidatePath } from "next/cache";
 import { resolveApp, runAgent } from "@/lib/agent";
 import type { RunEvent } from "@/lib/schema";
-import { getGuide, libraryGuides, saveGuide, slugify, takeRunSlot } from "@/lib/store";
+import { getGuide, libraryGuides, saveGuide, sameApp, slugify, takeRunSlot } from "@/lib/store";
 
 export const maxDuration = 300;
 
@@ -25,13 +26,14 @@ export async function POST(req: Request) {
         emit({ t: "step", id: "app", text: `${app.name}, ${app.domain}`, state: "done" });
         let slug = slugify(app.name);
         const have = await getGuide(slug);
-        if (have && !body.fresh && have.app.domain === app.domain) return emit({ t: "done", slug });
+        if (have && !body.fresh && sameApp(have.app.domain, app.domain)) return emit({ t: "done", slug });
         if (!(await takeRunSlot())) return emit({ t: "error", text: "Today's limit for live research is used up. The ready guides still work." });
         const guide = await runAgent(app, emit);
         const isLibrary = (await libraryGuides()).some((g) => g.slug === slug);
         if (isLibrary) slug += "-live";
-        else if (have && have.app.domain !== app.domain) slug = slugify(app.domain);
+        else if (have && !sameApp(have.app.domain, app.domain)) slug = slugify(app.domain);
         await saveGuide({ ...guide, slug });
+        revalidatePath("/");
         emit({ t: "done", slug });
       } catch (e) {
         console.error("run failed", e);

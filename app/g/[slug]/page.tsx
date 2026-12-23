@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import GuideView, { Copy } from "@/components/Guide";
+import Tabs from "@/components/Tabs";
 import Unstick from "@/components/Unstick";
 import { toMarkdown } from "@/lib/format";
 import { getGuide } from "@/lib/store";
@@ -22,17 +23,19 @@ export default async function Page({ params }: Props) {
   const count = (l: string) => Object.values(g.labels).filter((x) => x === l).length;
   return (
     <main>
+      <Tabs items={[["overview", "Overview"], ["prepare", "Prepare"], ["steps", "Steps"], ["requirements", "Requirements"], ["stuck", "Stuck?"], ["sources", "Sources"]]} />
       <GuideView g={g}>
         <p className="small soft" style={{ marginTop: 12 }}>Researched {g.createdAt.slice(0, 10)}{g.origin === "live" ? " by the live agent. No person has reviewed it." : g.review ? `, sample rechecked against provider pages ${g.review.date}.` : " by the agent."} {g.tests.length} live checks. Claims: {count("tested") > 0 && `${count("tested")} tested, `}{count("documented")} documented, {count("reported")} reported, {count("unverified")} unverified.</p>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 18 }}>
-          <Copy className="btn" text={url}>Copy link</Copy>
-          <Copy className="btn alt" text={toMarkdown(g, url)}>Copy as Markdown for an agent</Copy>
-          <a className="btn alt" href="#stuck">I&apos;m stuck</a>
+          <a className="btn" href="#prepare">Prepare my setup</a>
+          <Copy className="btn alt" text={url}>Copy link</Copy>
+          <Copy className="btn alt" text={toMarkdown(g, url)}>Copy Markdown</Copy>
+          <a className="btn alt" href={`/g/${g.slug}.json`} target="_blank" rel="noreferrer">View JSON</a>
           <Link className="btn alt" href={`/generate?q=${encodeURIComponent(g.app.domain)}&fresh=1`} prefetch={false}>Research it again</Link>
         </div>
       </GuideView>
       <div style={{ borderTop: "1px solid var(--line)" }}><Unstick slug={g.slug} name={g.app.name} examples={g.blockers.slice(0, 3).map((b) => b.symptom)} /></div>
-      <div className="ice"><div className="wrap band cols">
+      <div id="sources" className="ice"><div className="wrap band cols">
         <section><h2>What checking changed</h2>
           {g.review && <ul className="list">{g.review.notes.map((n, i) => <li key={i}><b>Rechecked. </b>{n}</li>)}</ul>}
           {g.checkLog.length ? <ul className="list">{g.checkLog.map((l, i) => <li key={i} className="small"><b>{l.kind === "corrected" ? "Corrected. " : "Not verified. "}</b>{l.why}<br /><span className="soft">{l.after ? <>Was: {l.before}<br />Now: {l.after}</> : l.before}</span></li>)}</ul> : <p>The automatic check found nothing to correct.</p>}

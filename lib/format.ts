@@ -1,4 +1,6 @@
+import { authConfig, ROUTE } from "./prepare";
 import type { Draft, Guide, Label } from "./schema";
+import { longestReport } from "./wait";
 
 export const LEVEL = ["", "Very easy", "Easy", "Moderate", "Hard", "Gated"];
 export const OWNER = { agent: "Agent", together: "Agent + you", you: "You", provider: "Provider" } as const;
@@ -11,11 +13,11 @@ export function mins(a: number, b: number) {
   const h = (m: number) => num(Math.round(m / 30) / 2);
   return h(lo) === h(hi) ? `${h(hi)} hours` : `${h(lo)}–${h(hi)} hours`;
 }
-export function waitText(w?: Partial<Draft["wait"]>) {
+export function waitText(w?: Partial<Draft["wait"]>): string {
   if (!w?.kind) return "…";
   if (w.kind === "none") return "None";
   if (w.kind === "unknown") return "Unclear";
-  if (w.maxDays == null) return "Not published";
+  if (w.maxDays == null) return w.minDays ? waitText({ kind: w.kind, minDays: w.minDays, maxDays: w.minDays }).replace(/^(\d+)/, "$1+") : "Not published";
   const lo = w.minDays ?? w.maxDays, hi = w.maxDays;
   const cap = w.minDays == null ? "Up to " : "";
   if (hi < 1) return "Under a day";
@@ -24,12 +26,50 @@ export function waitText(w?: Partial<Draft["wait"]>) {
   if (hi <= 90) return cap + range(Math.max(1, Math.round(lo / 7)), Math.round(hi / 7), "week");
   return cap + range(Math.max(1, Math.round(lo / 30)), Math.round(hi / 30), "month");
 }
+/** One line under the main number, so a provider's promise is never shown without what developers saw. */
+export function waitNote(g: { wait: Draft["wait"] }) {
+  const long = longestReport(g.wait), out: string[] = [];
+  if (g.wait.minDays != null || g.wait.maxDays != null) out.push(g.wait.documented ? "Provider's own number." : "From a provider notice, not its docs.");
+  if (long) out.push(`Longest wait a developer reported: ${waitText({ kind: "review", minDays: long, maxDays: long })}.`);
+  return out.join(" ");
+}
+export const waitRows = (w: Draft["wait"]) => [
+  ...(w.documented ? [{ who: "Provider's docs", path: "wait.documented", c: w.documented }] : []),
+  ...(w.notice ? [{ who: "Provider's notice", path: "wait.notice", c: w.notice }] : []),
+  ...w.reports.map((c, i) => ({ who: `A developer${c.when ? `, ${c.when}` : ", undated"}`, path: `wait.reports.${i}`, c })),
+];
+export const BIAS = "Developer reports skew slow. People rarely post when a review goes well.";
+
 export const composioLine = (g: Pick<Guide, "composio">) =>
   g.composio.status === "managed"
     ? "Composio already runs a shared OAuth app for this one, so you can connect users today without registering anything. Follow this guide when you want your own name on the consent screen, other scopes or your own rate limits."
     : g.composio.status === "own"
       ? "Composio lists this app but does not supply an OAuth app for it. You bring your own, which is what this guide covers."
       : "This app is not in Composio's OAuth catalogue, so you would register your own OAuth app and manage the connection yourself.";
+
+/** What live metadata says. "No" is only written where we looked and the metadata was silent. */
+function protocolLines(g: Guide) {
+  const m = g.discoveredMeta, none = (s: string) => (m?.checkedAt ? s : "not checked for this guide");
+  const rows: [string, string | undefined][] = [
+    ["Route", g.automation.route],
+    ["Authorize URL", m?.authorizeUrl], ["Token URL", m?.tokenUrl], ["PKCE", m?.pkceMethods?.join(", ")], ["Scopes in the metadata", m?.scopesSupported?.join(", ")],
+    ["Protected resource metadata (RFC 9728)", m?.protectedResourceUrl || none("not found")],
+    ["Client ID Metadata Documents (CIMD)", m?.cimdSupported ? "supported" : none("not advertised for the main API")],
+    ["Dynamic client registration (RFC 7591)", m?.registrationEndpoint || none("not advertised for the main API")],
+    ["MCP server only, CIMD", m?.mcpCimdSupported ? "supported" : undefined], ["MCP server only, client registration", m?.mcpRegistrationEndpoint],
+  ];
+  return rows.filter(([, v]) => v).map(([k, v]) => `- ${k}: ${v}`).join("\n");
+}
+
+/** The stable JSON form of a guide. Change schemaVersion if a field is renamed or removed. */
+export function toContract(g: Guide) {
+  const { slug, app, composio, origin, createdAt, headline, startHere, needOwnApp, difficulty, handsOn, wait, scopeTiers, beforeApproval, consoleUrl, prerequisites, steps, approvalChecklist, gotchas, blockers, unknowns, tests, sources, labels, checkLog } = g;
+  return {
+    schemaVersion: "1.0", slug, app, composio, origin, createdAt, ...(g.fieldTest ? { fieldTest: g.fieldTest } : {}),
+    protocol: { route: g.automation.route, mechanism: g.automation.summary.text, docUrl: g.automation.docUrl, starterScopes: g.automation.starterScopes, discoveredMeta: g.discoveredMeta ?? null },
+    headline, startHere, needOwnApp, difficulty, handsOn, wait, scopeTiers, beforeApproval, consoleUrl, prerequisites, steps, approvalChecklist, gotchas, blockers, unknowns, tests, sources, labels, checkLog,
+  };
+}
 
 export function toMarkdown(g: Guide, url: string) {
   const src = new Map(g.sources.map((s) => [s.id, s]));
@@ -46,11 +86,12 @@ ${g.headline}
 - Guide: ${url}
 - Researched: ${g.createdAt.slice(0, 10)}
 - Difficulty: ${LEVEL[g.difficulty.testing]} to test, ${LEVEL[g.difficulty.launch]} to launch (our rating)
-- Hands-on work: ${mins(g.handsOn.minMinutes, g.handsOn.maxMinutes)} (our estimate)
-- Waiting for approval: ${waitText(g.wait)}${g.wait.maxDays != null && !g.labels["wait.documented"] ? " (developer reports only, not official)" : ""}
+- Hands-on work: ${mins(g.handsOn.minMinutes, g.handsOn.maxMinutes)} ${g.fieldTest ? `(estimate). Measured in a real run: ${g.fieldTest.minutes} min, ${g.fieldTest.stoppedAt}` : "(our estimate, not timed)"}
+- Waiting for approval: ${waitText(g.wait)}${waitNote(g) ? `. ${waitNote(g)}` : ""}
+- Creating the app: ${ROUTE[g.automation.route]}
 ${g.consoleUrl ? `- Create the app at: ${g.consoleUrl}\n` : ""}
 **Start here:** ${g.startHere}
 
 > Agents: stop and ask the person at every sign-in, payment, legal term, identity check and final submission. Never print a client secret. Re-check anything marked unverified.
-${part("Do you need your own app?", `${g.needOwnApp.text}${cite("needOwnApp", g.needOwnApp.evidence)}\n\n${composioLine(g)}`)}${part("Before approval", g.beforeApproval.text + cite("beforeApproval", g.beforeApproval.evidence))}${part("Waiting time", [g.wait.documented && `- Provider: ${g.wait.documented.text}${cite("wait.documented", g.wait.documented.evidence)}`, g.wait.reported && `- Developers: ${g.wait.reported.text}${cite("wait.reported", g.wait.reported.evidence)}`].filter(Boolean).join("\n"))}${part("Have ready", list("prerequisites"))}${part("Steps", g.steps.map((s, i) => `### ${i + 1}. ${s.title}\n\n**${OWNER[s.owner]}**${s.minutes ? `, about ${s.minutes} min` : ""}. ${s.ownerWhy}\n\n${s.detail}${cite(`steps.${i}`, s.evidence)}\n${s.values.map((v) => `\n- ${v.label}: \`${v.value}\``).join("")}${s.agentPrompt ? `\n\nPrompt for a coding agent:\n\n> ${s.agentPrompt.replace(/\n/g, "\n> ")}` : ""}`).join("\n\n"))}${part("What reviewers ask for", list("approvalChecklist"))}${part("Watch out for", list("gotchas"))}${part("If you get stuck", g.blockers.map((b, i) => `- **${b.symptom}** ${b.fix}${cite(`blockers.${i}`, b.evidence)}`).join("\n"))}${part("Still unknown", g.unknowns.map((u) => `- ${u.question} ${u.howToFindOut}`).join("\n"))}${part("What the agent tested", g.tests.map((t) => `- ${t.id} ${t.name}: ${t.result}`).join("\n"))}${part("Sources", g.sources.filter((s) => s.kind !== "test").map((s) => `- ${s.id} (${s.kind}) [${s.title.replace(/[[\]]/g, "")}](${s.url}), read ${s.fetchedAt}`).join("\n"))}`;
+${part("Do you need your own app?", `${g.needOwnApp.text}${cite("needOwnApp", g.needOwnApp.evidence)}\n\n${composioLine(g)}`)}${part("Before approval", g.beforeApproval.text + cite("beforeApproval", g.beforeApproval.evidence))}${part("Waiting time", [...waitRows(g.wait).map((r) => `- ${r.who}: ${r.c.text}${cite(r.path, r.c.evidence)}`), g.wait.reports.length ? `\n${BIAS}` : ""].join("\n"))}${part("Your scopes decide the path", g.scopeTiers.map((t, i) => `- **${t.tier}**: ${t.lets}.${t.scopes.length ? ` Scopes: ${t.scopes.map((x) => `\`${x}\``).join(", ")}.` : ""} ${t.needs}${cite(`scopeTiers.${i}`, t.evidence)}`).join("\n"))}${part("What can be automated", `${g.automation.summary.text}${g.automation.route === "console_only" ? "" : cite("automation", g.automation.summary.evidence)}${g.automation.docUrl ? ` See ${g.automation.docUrl}` : ""}`)}${part("Protocol", protocolLines(g))}${part("Server auth config", `${"```"}env\n${authConfig(g, { name: "My agent", redirect: "https://YOUR_DOMAIN/oauth/callback", scopes: g.automation.starterScopes }).env}\n${"```"}`)}${part("Have ready", list("prerequisites"))}${part("Steps", g.steps.map((s, i) => `### ${i + 1}. ${s.title}\n\n**${OWNER[s.owner]}**${s.minutes ? `, about ${s.minutes} min` : ""}. ${s.ownerWhy}\n\n${s.detail}${cite(`steps.${i}`, s.evidence)}\n${s.values.map((v) => `\n- ${v.label}: \`${v.value}\``).join("")}${s.agentPrompt ? `\n\nPrompt for a coding agent:\n\n> ${s.agentPrompt.replace(/\n/g, "\n> ")}` : ""}`).join("\n\n"))}${part("What reviewers ask for", list("approvalChecklist"))}${part("Watch out for", list("gotchas"))}${part("If you get stuck", g.blockers.map((b, i) => `- **${b.symptom}** ${b.fix}${cite(`blockers.${i}`, b.evidence)}`).join("\n"))}${g.fieldTest ? part(`Real setup run, ${g.fieldTest.date}`, [`${g.fieldTest.minutes} minutes, ${g.fieldTest.stoppedAt}. Our estimate was ${g.fieldTest.estimate}.`, ...g.fieldTest.worked.map((x) => `- Worked: ${x}`), ...g.fieldTest.wrong.map((x) => `- Wrong in our guide: ${x.found} Fixed: ${x.fixed}`)].join("\n")) : ""}${part("Still unknown", g.unknowns.map((u) => `- ${u.question} ${u.howToFindOut}`).join("\n"))}${part("What the agent tested", g.tests.map((t) => `- ${t.id} ${t.name}: ${t.result}`).join("\n"))}${part("Sources", g.sources.filter((s) => s.kind !== "test").map((s) => `- ${s.id} (${s.kind}) [${s.title.replace(/[[\]]/g, "")}](${s.url}), read ${s.fetchedAt}`).join("\n"))}`;
 }

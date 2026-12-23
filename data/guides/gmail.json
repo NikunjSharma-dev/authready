@@ -45,23 +45,33 @@
         }
       ]
     },
-    "reported": {
-      "text": "Developers report longer waits: one send-only review submitted in early September 2026 was still open on November 17, 2026, and a 2019 applicant waited almost 3 months.",
-      "evidence": [
-        {
-          "source": "S10",
-          "quote": "The verification was submitted in early September 2026 for a single sensitive scope (gmail.send), and the documentation mentions about 10 business days."
-        },
-        {
-          "source": "S10",
-          "quote": "still no email from the Trust & Safety team, and no change in the Verification Center since October 21"
-        },
-        {
-          "source": "S1",
-          "quote": "I have created the OAuth authorization with Google almost 3 months ago."
-        }
-      ]
-    }
+    "notice": null,
+    "reports": [
+      {
+        "when": "November 2026",
+        "text": "A send-only review submitted in early September was still open on 17 November.",
+        "evidence": [
+          {
+            "source": "S10",
+            "quote": "The verification was submitted in early September 2026 for a single sensitive scope (gmail.send), and the documentation mentions about 10 business days."
+          },
+          {
+            "source": "S10",
+            "quote": "still no email from the Trust & Safety team, and no change in the Verification Center since October 21"
+          }
+        ]
+      },
+      {
+        "when": "2019",
+        "text": "One developer had waited almost 3 months.",
+        "evidence": [
+          {
+            "source": "S1",
+            "quote": "I have created the OAuth authorization with Google almost 3 months ago."
+          }
+        ]
+      }
+    ]
   },
   "beforeApproval": {
     "text": "In Testing status you can add up to 100 test users, who see a warning and must reconsent every 7 days.",
@@ -568,7 +578,6 @@
   "labels": {
     "needOwnApp": "documented",
     "wait.documented": "documented",
-    "wait.reported": "reported",
     "beforeApproval": "documented",
     "prerequisites.0": "documented",
     "prerequisites.1": "documented",
@@ -600,7 +609,11 @@
     "blockers.1": "documented",
     "blockers.2": "reported",
     "blockers.3": "documented",
-    "blockers.4": "documented"
+    "blockers.4": "documented",
+    "wait.reports.0": "reported",
+    "wait.reports.1": "reported",
+    "scopeTiers.0": "documented",
+    "scopeTiers.1": "documented"
   },
   "checkLog": [
     {
@@ -837,5 +850,56 @@
       "gmail.send is listed as sensitive and gmail.readonly as restricted on Google's scope page.",
       "Not rechecked: security assessment prices. Ask an assessor for a quote."
     ]
+  },
+  "automation": {
+    "route": "console_only",
+    "summary": {
+      "text": "We found no documented way to create this app by API, command line or manifest.",
+      "evidence": []
+    },
+    "docUrl": null,
+    "starterScopes": [
+      "https://www.googleapis.com/auth/gmail.send"
+    ]
+  },
+  "scopeTiers": [
+    {
+      "tier": "Sensitive",
+      "lets": "Sends mail but cannot read the inbox",
+      "scopes": [
+        "gmail.send"
+      ],
+      "needs": "Google reviews the scope. Its docs say up to 10 days.",
+      "evidence": [
+        {
+          "source": "S12",
+          "quote": "The sensitive scope verification process can take up to 10 days to complete."
+        }
+      ]
+    },
+    {
+      "tier": "Restricted",
+      "lets": "Reads, drafts or changes mail",
+      "scopes": [
+        "gmail.readonly",
+        "gmail.modify"
+      ],
+      "needs": "Restricted scope review plus an outside security assessment. Google lists 6 weeks.",
+      "evidence": [
+        {
+          "source": "S3",
+          "quote": "An additional Security assessment is required to demonstrate a minimum level of capability in handling data securely and deleting user data upon user request. | 6 weeks"
+        }
+      ]
+    }
+  ],
+  "discoveredMeta": {
+    "authorizeUrl": "https://accounts.google.com/o/oauth2/v2/auth",
+    "tokenUrl": "https://oauth2.googleapis.com/token",
+    "pkceMethods": [
+      "plain",
+      "S256"
+    ],
+    "checkedAt": "2026-12-23"
   }
 }

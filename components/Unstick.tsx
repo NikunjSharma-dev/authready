@@ -25,7 +25,7 @@ export default function Unstick({ slug, name, examples }: { slug: string; name: 
   }
 
   // Reuse the guide's evidence chip by giving it the shape it expects.
-  const labels: Record<string, Label> = a ? { ...(a.labels.cause && { cause: a.labels.cause }), ...Object.fromEntries(a.labels.steps.map((l, i) => [`s${i}`, l])) } : {};
+  const labels: Record<string, Label> = a ? { ...(a.labels.cause && { cause: a.labels.cause }), ...Object.fromEntries(a.labels.steps.flatMap((l, i) => (l ? [[`s${i}`, l]] : []))) } : {};
   const g: PartialGuide = { labels, sources: a?.sources };
   return (
     <section id="stuck" className="wrap band">
@@ -33,8 +33,8 @@ export default function Unstick({ slug, name, examples }: { slug: string; name: 
       <p style={{ maxWidth: 680, marginBottom: 18 }}>An error message or a reviewer&apos;s email both work. The agent looks up that exact problem and shows its sources.</p>
       <form onSubmit={send} style={{ maxWidth: 720 }}>
         <label htmlFor="problem" className="sr-only">Error or reviewer message</label>
-        <textarea id="problem" rows={5} maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} placeholder="Paste the error or message here" required aria-describedby="privacy" />
-        {examples.length > 0 && !text && <p className="small examples"><span className="soft">For example:</span>{examples.map((x) => <button type="button" key={x} onClick={() => setText(x)}>{x}</button>)}</p>}
+        <textarea id="problem" className="field" rows={5} maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} placeholder="Paste the error or message here" required aria-describedby="privacy" />
+        {examples.length > 0 && !text && <p className="small examples"><span className="soft">Try one</span>{examples.map((x) => <button type="button" key={x} onClick={() => setText(x)}>{x}</button>)}</p>}
         <p id="privacy" className="soft small" style={{ margin: "10px 0 14px" }}>Email addresses and anything that looks like a key are hidden before research. Nothing you paste is saved.</p>
         <button className="btn" disabled={busy}>{busy ? "Looking into it…" : "Find the fix"}</button>
       </form>
@@ -45,7 +45,7 @@ export default function Unstick({ slug, name, examples }: { slug: string; name: 
           <h3>Likely cause</h3>
           <div>{a.cause.text}<Evidence g={g} path="cause" ev={a.cause.evidence} /></div>
           <h3>What to do</h3>
-          <ol className="list">{a.steps.map((s, i) => <li key={i}>{i + 1}. {s.text}<Evidence g={g} path={`s${i}`} ev={s.evidence} /></li>)}</ol>
+          <ol className="list">{a.steps.map((s, i) => <li key={i}>{i + 1}. {s.text}{a.labels.steps[i] ? <Evidence g={g} path={`s${i}`} ev={s.evidence} /> : <span className="soft small"> General advice, no source.</span>}</li>)}</ol>
           {a.reply && <><h3>Draft reply to the reviewer</h3><p className="soft small">Fill in the brackets and check every statement is true before you send it.</p><pre>{a.reply}</pre><Copy text={a.reply}>Copy reply</Copy></>}
           <h3>If that fails</h3><p>{a.ifThatFails}</p>
         </div>}

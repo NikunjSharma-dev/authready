@@ -1,41 +1,94 @@
 import { safeFetch } from "./net";
 
 export type TestResult = { name: string; url: string; result: string; pass: boolean | null };
-type Meta = Record<string, unknown>;
+type Raw = Record<string, unknown>;
+type Get = (url: string) => Promise<{ status: number; body: string }>;
 
-/** Harmless checks. None of them signs in, creates an account or registers a client. */
-export async function discover(hosts: string[]) {
-  const paths = ["/.well-known/oauth-authorization-server", "/.well-known/openid-configuration"];
-  const found: { host: string; url: string; meta: Meta }[] = [];
-  await Promise.all(
-    [...new Set(hosts)].slice(0, 8).map(async (host) => {
-      for (const p of paths) {
-        try {
-          const url = `https://${host}${p}`;
-          const r = await safeFetch(url);
-          const meta = JSON.parse(r.body) as Meta;
-          if (r.status === 200 && meta.authorization_endpoint) return void found.push({ host, url, meta });
-        } catch {}
-      }
-    }),
-  );
-  return found;
+export type AuthServer = {
+  host: string; url: string;
+  authorizationEndpoint: string; tokenEndpoint: string | null; pkceMethods: string[]; scopesSupported: string[];
+  registrationEndpoint: string | null; cimdSupported: boolean;
+  /** Also true for a login server that we only reached through an MCP server. */
+  isMcpHost: boolean;
+};
+export type ProtectedResource = { host: string; url: string; authorizationServers: string[]; scopesSupported: string[]; isMcpHost: boolean };
+
+const PRM = "/.well-known/oauth-protected-resource";
+const words = (x: unknown, max = 12) => (Array.isArray(x) ? x.filter((v): v is string => typeof v === "string").slice(0, max) : []);
+const link = (x: unknown) => (typeof x === "string" && x.startsWith("https://") ? x : null);
+const isMcp = (u: string) => /\bmcp\b|_mcp/.test(u);
+const same = (a: unknown, b: string) => typeof a === "string" && a.replace(/\/$/, "") === b.replace(/\/$/, "");
+
+/** RFC 8414 puts the well-known part before an issuer's path. OpenID Connect puts it after. */
+export function metadataUrls(issuer: string) {
+  const u = new URL(issuer), path = u.pathname.replace(/\/$/, "");
+  return [`${u.origin}/.well-known/oauth-authorization-server${path}`, `${u.origin}${path}/.well-known/openid-configuration`];
 }
 
-export function describeDiscovery(f: { host: string; url: string; meta: Meta }): TestResult {
-  const m = f.meta;
-  const pkce = Array.isArray(m.code_challenge_methods_supported) ? m.code_challenge_methods_supported.join(", ") : "not stated";
-  const reg = m.registration_endpoint
-    ? `It advertises client self-registration at ${m.registration_endpoint}.`
-    : "It does not advertise client self-registration.";
-  const mcp = f.host.startsWith("mcp.") ? " This is the MCP server, which is separate from the main API." : "";
+/** Harmless reads. None of them signs in, creates an account or registers a client. */
+export async function discover(hosts: string[], get: Get = safeFetch) {
+  const servers: AuthServer[] = [], resources: ProtectedResource[] = [];
+  const json = async (url: string): Promise<Raw | null> => {
+    try {
+      const r = await get(url);
+      const m = r.status === 200 ? JSON.parse(r.body) : null;
+      return m && typeof m === "object" ? m : null;
+    } catch { return null; }
+  };
+  const readServer = async (issuer: string, viaMcp: boolean, strict: boolean) => {
+    const urls = metadataUrls(issuer), docs = await Promise.all(urls.map(json));
+    const n = docs.findIndex((m) => link(m?.authorization_endpoint) && (!strict || same(m!.issuer, issuer)));
+    if (n < 0) return;
+    const m = docs[n]!, host = new URL(issuer).host, reg = link(m.registration_endpoint);
+    servers.push({
+      host, url: urls[n], authorizationEndpoint: String(m.authorization_endpoint), tokenEndpoint: link(m.token_endpoint),
+      pkceMethods: words(m.code_challenge_methods_supported), scopesSupported: words(m.scopes_supported),
+      registrationEndpoint: reg, cimdSupported: m.client_id_metadata_document_supported === true,
+      isMcpHost: viaMcp || host.startsWith("mcp.") || isMcp(issuer) || isMcp(reg || "") || isMcp(String(m.authorization_endpoint)),
+    });
+  };
+  const probed = new Set([...new Set(hosts.map((h) => h.toLowerCase()))].slice(0, 8));
+  await Promise.all([...probed].map(async (host) => {
+    const mcpHost = host.startsWith("mcp.");
+    const [, ...found] = await Promise.all([
+      readServer(`https://${host}`, false, false),
+      // MCP servers usually live at /mcp, and RFC 9728 adds that path to the end of the well-known URL.
+      ...["", ...(mcpHost ? ["/mcp"] : [])].map(async (p) => ({ url: `https://${host}${PRM}${p}`, m: await json(`https://${host}${PRM}${p}`) })),
+    ]);
+    const hit = found.find(({ m }) => words(m?.authorization_servers).length && link(m!.resource) && URL.canParse(String(m!.resource)) && new URL(String(m!.resource)).host === host);
+    if (!hit) return;
+    const authorizationServers = words(hit.m!.authorization_servers);
+    const mcp = mcpHost || isMcp(String(hit.m!.resource));
+    resources.push({ host, url: hit.url, authorizationServers, scopesSupported: words(hit.m!.scopes_supported), isMcpHost: mcp });
+    const issuer = authorizationServers.find((x) => link(x) && URL.canParse(x));
+    if (!issuer) return;
+    const known = new URL(issuer).host;
+    if (probed.has(known)) return;
+    probed.add(known);
+    await readServer(issuer, mcp, true);
+  }));
+  return { servers, resources };
+}
+
+const MCP_NOTE = " This is the MCP server, which is separate from the main API.";
+export const CIMD_LINE = "It advertises Client ID Metadata Documents (CIMD), so clients can connect with a hosted metadata URL without manual registration.";
+export const dcrLine = (endpoint: string) => `It advertises client self-registration at ${endpoint}.`;
+
+export function describeDiscovery(s: AuthServer): TestResult {
   return {
-    name: `Discovery document on ${f.host}`,
-    url: f.url,
+    name: `Discovery document on ${s.host}`,
+    url: s.url,
     pass: true,
-    result: `${f.host} publishes OAuth metadata. Authorize URL ${m.authorization_endpoint}. Token URL ${m.token_endpoint}. PKCE methods: ${pkce}. ${reg}${mcp}`,
+    result: `${s.host} publishes OAuth metadata. Authorize URL ${s.authorizationEndpoint}. Token URL ${s.tokenEndpoint || "not stated"}. PKCE methods: ${s.pkceMethods.join(", ") || "not stated"}. ${s.registrationEndpoint ? dcrLine(s.registrationEndpoint) : "It does not advertise client self-registration."}${s.cimdSupported ? ` ${CIMD_LINE}` : ""}${s.isMcpHost ? MCP_NOTE : ""}`,
   };
 }
+
+export const describeResource = (r: ProtectedResource): TestResult => ({
+  name: `Protected resource metadata on ${r.host}`,
+  url: r.url,
+  pass: true,
+  result: `${r.host} publishes RFC 9728 Protected Resource Metadata. It names these authorization servers: ${r.authorizationServers.join(", ")}.${r.scopesSupported.length ? ` Scopes: ${r.scopesSupported.join(", ")}.` : ""}${r.isMcpHost ? MCP_NOTE : ""}`,
+});
 
 const FAKE = "authready-check-not-a-real-client";
 

@@ -41,19 +41,29 @@
         }
       ]
     },
-    "reported": {
-      "text": "Developers report waits of over a month (May 2026) and two months with no reply, and these are not completed approval times.",
-      "evidence": [
-        {
-          "source": "S1",
-          "quote": "was asked to wait for 10-14 working days. However, a month has passed and there is still no news."
-        },
-        {
-          "source": "S10",
-          "quote": "Two months later it still shows \"Review in progress,\" with zero communication."
-        }
-      ]
-    }
+    "notice": null,
+    "reports": [
+      {
+        "when": null,
+        "text": "Two months after applying, one developer's app still showed as in review.",
+        "evidence": [
+          {
+            "source": "S10",
+            "quote": "Two months later it still shows \"Review in progress,\" with zero communication."
+          }
+        ]
+      },
+      {
+        "when": "May 2026",
+        "text": "One developer had heard nothing after a month.",
+        "evidence": [
+          {
+            "source": "S1",
+            "quote": "was asked to wait for 10-14 working days. However, a month has passed and there is still no news."
+          }
+        ]
+      }
+    ]
   },
   "beforeApproval": {
     "text": "You can add sign-in and member posting yourself with no special approval, but company Page APIs need at least Development tier approval.",
@@ -566,7 +576,6 @@
   "labels": {
     "needOwnApp": "documented",
     "wait.documented": "documented",
-    "wait.reported": "reported",
     "beforeApproval": "documented",
     "prerequisites.0": "documented",
     "prerequisites.1": "documented",
@@ -599,7 +608,11 @@
     "blockers.1": "documented",
     "blockers.2": "documented",
     "blockers.3": "reported",
-    "blockers.4": "documented"
+    "blockers.4": "documented",
+    "wait.reports.0": "reported",
+    "wait.reports.1": "reported",
+    "scopeTiers.0": "documented",
+    "scopeTiers.1": "documented"
   },
   "checkLog": [
     {
@@ -823,5 +836,53 @@
       "The Development tier limits of 500 requests per app and 100 per member match LinkedIn's documentation.",
       "Not rechecked: the waits developers report. LinkedIn publishes no number for Community Management."
     ]
+  },
+  "automation": {
+    "route": "console_only",
+    "summary": {
+      "text": "We found no documented way to create this app by API, command line or manifest.",
+      "evidence": []
+    },
+    "docUrl": null,
+    "starterScopes": [
+      "openid",
+      "profile",
+      "w_member_social"
+    ]
+  },
+  "scopeTiers": [
+    {
+      "tier": "Open permissions",
+      "lets": "Signs members in and posts as them",
+      "scopes": [
+        "openid",
+        "profile",
+        "w_member_social"
+      ],
+      "needs": "No review. You add these products to the app yourself.",
+      "evidence": [
+        {
+          "source": "S15",
+          "quote": "The following permissions are available to all developers, and may be added via self-service through the LinkedIn"
+        }
+      ]
+    },
+    {
+      "tier": "Community Management",
+      "lets": "Manages company Pages",
+      "scopes": [],
+      "needs": "LinkedIn vets the developer and the app. It publishes no time for this.",
+      "evidence": [
+        {
+          "source": "S13",
+          "quote": "every developer must complete an access request form(s) which LinkedIn will review and vet the developer and app"
+        }
+      ]
+    }
+  ],
+  "discoveredMeta": {
+    "authorizeUrl": "https://www.linkedin.com/oauth/v2/authorization",
+    "tokenUrl": "https://www.linkedin.com/oauth/v2/accessToken",
+    "checkedAt": "2026-12-23"
   }
 }

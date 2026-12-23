@@ -10,7 +10,7 @@ export async function POST(req: Request) {
   const g = await getGuide(String(body.slug || ""));
   if (!g) return Response.json({ error: "We don't have that guide." }, { status: 404 });
   try {
-    if (!(await takeRunSlot("help", 200))) return Response.json({ error: "Today's limit for this is used up. The fixes in the guide still apply." }, { status: 429 });
+    if (!(await takeRunSlot("help", 60))) return Response.json({ error: "Today's limit for this is used up. The fixes in the guide still apply." }, { status: 429 });
     const answer = await unstick(g, problem);
     if (!answer) return Response.json({ error: `That doesn't look like a problem with a ${g.app.name} OAuth app. Paste the exact error or the reviewer's message.` }, { status: 422 });
     return Response.json(answer);

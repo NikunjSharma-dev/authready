@@ -6,14 +6,14 @@ import { z } from "zod";
  * Three interchangeable engines:
  *  - Gemini directly, when GOOGLE_GENERATIVE_AI_API_KEY is set
  *  - a local CLI, when LOCAL_ENGINE=1 (used to build the library offline, never on Vercel)
- *  - Vercel AI Gateway otherwise
+ *  - Vercel AI Gateway, only when AI_GATEWAY_API_KEY is set, because it can cost money
  */
 const googleKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY || process.env.GEMINI_API_KEY;
-export const engine = process.env.LOCAL_ENGINE === "1" && !process.env.VERCEL ? "local" : googleKey ? "gemini" : "gateway";
+export const engine = process.env.LOCAL_ENGINE === "1" && !process.env.VERCEL ? "local" : !googleKey && process.env.AI_GATEWAY_API_KEY ? "gateway" : "gemini";
 
 const defaults = { local: "claude-sonnet-5-6", gemini: "gemini-3.5-flash-lite", gateway: "google/gemini-3.8-flash" };
 export const modelName = process.env.MODEL || defaults[engine];
-const fallbacks = (process.env.MODEL_FALLBACKS ?? (engine === "gemini" ? "gemini-3.1-flash-lite,gemini-3.5-flash" : "")).split(",").filter(Boolean);
+const fallbacks = (process.env.MODEL_FALLBACKS ?? (engine === "gemini" ? "gemini-3.1-flash-lite,gemini-3-flash-preview" : "")).split(",").filter(Boolean);
 
 function pick(name: string): LanguageModel {
   return engine === "gemini" ? createGoogleGenerativeAI({ apiKey: googleKey })(name) : name;
@@ -39,7 +39,10 @@ async function local<T>(schema: z.ZodType<T>, system: string, prompt: string): P
 export async function ask<T>(opts: { schema: z.ZodType<T>; system: string; prompt: string; onPartial?: (p: unknown) => void }): Promise<T> {
   if (engine === "local") return local(opts.schema, opts.system, opts.prompt);
   let last: unknown;
-  for (const name of [modelName, ...fallbacks]) {
+  // Free models are often busy for a few seconds, so go round twice with a pause before giving up.
+  const order = [modelName, ...fallbacks];
+  for (const [n, name] of [...order, ...order].entries()) {
+    if (n === order.length) await new Promise((r) => setTimeout(r, 6000));
     // Free tiers can queue a request for a minute, and small models sometimes loop.
     // Each attempt is bounded by first-token, between-token, length and total limits.
     const stop = new AbortController();
@@ -54,7 +57,7 @@ export async function ask<T>(opts: { schema: z.ZodType<T>; system: string; promp
         prompt: opts.prompt,
         output: Output.object({ schema: opts.schema }),
         maxOutputTokens: 16_000,
-        maxRetries: 1,
+        maxRetries: 0,
         abortSignal: stop.signal,
         onError: ({ error }) => void (streamError = error),
       });

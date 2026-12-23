@@ -1,0 +1,84 @@
+"use client";
+import { useRef, useState } from "react";
+import { agentBrief, authConfig, clientMetadata, clientMetadataUrl, COMPOSIO_CALLBACK, PREFILL, redirectProblem, registerCommand, ROUTE, splitScopes } from "@/lib/prepare";
+import type { Guide } from "@/lib/schema";
+import { Copy, Evidence, Tick } from "./Guide";
+
+const BACK = [
+  { id: "domain", name: "My domain", url: "https://YOUR_DOMAIN/oauth/callback" },
+  { id: "composio", name: "Composio", url: COMPOSIO_CALLBACK },
+  { id: "local", name: "Localhost", url: "http://localhost:3000/oauth/callback" },
+];
+
+function Scopes({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
+  const [text, setText] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+  const add = (raw: string) => { const next = splitScopes(raw); if (next.length) onChange([...new Set([...value, ...next])]); setText(""); };
+  return (
+    <div className="field chips" onClick={(e) => e.target === e.currentTarget && input.current?.focus()}>
+      {value.map((s) => <span className="chip-x" key={s}>{s}<button type="button" aria-label={`Remove ${s}`} onClick={() => { onChange(value.filter((x) => x !== s)); input.current?.focus(); }}>×</button></span>)}
+      <input ref={input} id="scopes" value={text} spellCheck={false} autoCapitalize="off" autoComplete="off" placeholder={value.length ? "Add another" : "Type a scope, then Enter"}
+        onChange={(e) => (/[\s,]/.test(e.target.value) ? add(e.target.value) : setText(e.target.value))} onBlur={() => add(text)}
+        onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(text); } if (e.key === "Backspace" && !text) onChange(value.slice(0, -1)); }} />
+    </div>
+  );
+}
+
+export default function Prepare({ g }: { g: Guide }) {
+  const a = g.automation, e = g.discoveredMeta || {};
+  const [name, setName] = useState("My agent");
+  const [back, setBack] = useState(0);
+  const [redirect, setRedirect] = useState(BACK[0].url);
+  const [scopes, setScopes] = useState(a.starterScopes);
+  const [pick, setPick] = useState("");
+  const [json, setJson] = useState(false);
+  const i = { name: name.trim() || "My agent", redirect: redirect.trim(), scopes };
+  const example = redirect.includes("YOUR_DOMAIN");
+  const problem = redirectProblem(i.redirect);
+  const hint = example ? "Replace YOUR_DOMAIN with your own." : problem || (back === 1 ? "Composio receives the user and stores the tokens for you." : "This must match your code exactly.");
+  const kit = PREFILL[g.slug.replace(/-live$/, "")];
+  const made = kit?.build(i);
+  const brief = agentBrief(g, i);
+  const config = authConfig(g, i);
+  const hosting = `Host this file at ${clientMetadataUrl(i.redirect)} and pass that URL as client_id in your server's OAuth flow with PKCE. Some providers require more fields, so check their docs.`;
+  const calling = "The agent found this endpoint but did not call it, because the command creates a real client. The server may still refuse some redirect URLs.";
+  const mcpOnly = `This connects to ${g.app.name}'s MCP server only, not the main API. `;
+  const outputs = [
+    a.route === "cimd" && { id: "cimd", name: "Client metadata", note: hosting, text: clientMetadata(i) },
+    e.registrationEndpoint && { id: "dcr", name: "Registration command", note: calling, text: registerCommand(e.registrationEndpoint, i) },
+    made?.file && { id: "manifest", name: "Manifest", note: "Paste this if the filled-in link does not open.", text: made.file },
+    { id: "config", name: "Server config", note: "For your backend or a custom auth config in Composio. We leave out any value we could not confirm.", text: json ? config.json : config.env },
+    { id: "task", name: "Coding agent task", note: "Everything your coding agent needs to build the connection.", text: brief },
+    e.mcpCimdSupported && { id: "mcp-cimd", name: "MCP metadata", note: mcpOnly + hosting, text: clientMetadata({ ...i, scopes: [] }) },
+    e.mcpRegistrationEndpoint && { id: "mcp-dcr", name: "MCP registration", note: mcpOnly + calling, text: registerCommand(e.mcpRegistrationEndpoint, i) },
+  ].filter((o) => !!o);
+  const out = outputs.find((o) => o.id === pick) || outputs[0];
+  return (
+    <section id="prepare" className="prepare">
+      <h2 style={{ marginBottom: 10 }}>Get it ready before you sign in</h2>
+      <div style={{ maxWidth: 720 }}><b>{ROUTE[a.route]}. </b>{a.summary.text}<Evidence g={g} path="automation" ev={a.summary.evidence} />{a.docUrl && <> <a href={a.docUrl} target="_blank" rel="noreferrer">Read the provider&apos;s page</a></>}</div>
+      <div className="fields">
+        <div><label className="lab" htmlFor="app-name">App name</label><input id="app-name" className="field" value={name} maxLength={35} onChange={(x) => setName(x.target.value)} /></div>
+        <div><div className="lab-row"><label className="lab" htmlFor="scopes">Scopes</label>{scopes.length > 0 && <Copy text={scopes.join(" ")}>Copy scopes</Copy>}</div><Scopes value={scopes} onChange={setScopes} /></div>
+        <div className="wide">
+          <div className="lab-row"><span className="lab" id="back">Where do users return after they approve?</span><Copy text={i.redirect}>Copy URL</Copy></div>
+          <div className="seg" role="radiogroup" aria-labelledby="back" style={{ "--at": back } as React.CSSProperties}>{BACK.map((b, n) => <label key={b.id}><input className="sr-only" type="radio" name="back" checked={back === n} onChange={() => { setBack(n); setRedirect(b.url); }} />{b.name}</label>)}</div>
+          <div className="with-tick"><input className="field" aria-label="Redirect URL" aria-describedby="redirect-help" value={redirect} spellCheck={false} inputMode="url" onChange={(x) => { setRedirect(x.target.value); if (back) setBack(0); }} /><Tick on={!example && !problem} /></div>
+          <p id="redirect-help" className="hint" key={hint}>{hint}</p>
+        </div>
+      </div>
+      {made && <><div className="actions"><a className="btn" href={made.url} target="_blank" rel="noreferrer">Open {g.app.name} with this filled in</a></div><p className="hint" style={{ maxWidth: 720 }}>{made.note}</p></>}
+      <div className="out">
+        <div className="picks" role="radiogroup" aria-label="What to copy">{outputs.map((o) => <label key={o.id}><input className="sr-only" type="radio" name="out" checked={out.id === o.id} onChange={() => setPick(o.id)} />{o.name}</label>)}</div>
+        <div className="pane" key={out.id}>
+          <div className="pane-top"><p>{out.note}</p>
+            {out.id === "config" && <div className="picks" role="radiogroup" aria-label="Format">{[".env", "JSON"].map((f, n) => <label key={f}><input className="sr-only" type="radio" name="format" checked={json === !!n} onChange={() => setJson(!!n)} />{f}</label>)}</div>}
+            <Copy className="btn alt" text={out.text}>Copy</Copy>
+          </div>
+          <pre tabIndex={0} aria-label={out.name}>{out.text}</pre>
+        </div>
+      </div>
+      {a.route !== "cimd" && e.mcpCimdSupported && <p className="hint">Only need the MCP server? {g.app.name}&apos;s MCP server supports Client ID Metadata Documents, so it needs no console registration. That is separate from the main API.</p>}
+    </section>
+  );
+}
