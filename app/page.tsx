@@ -5,7 +5,7 @@ import Days from "@/components/Days";
 import Terminal from "@/components/Terminal";
 import catalogue from "@/data/composio.json";
 import { LINKS } from "@/lib/composio";
-import { LEVEL, mins, waitText } from "@/lib/format";
+import { mins, waitText } from "@/lib/format";
 import type { Guide } from "@/lib/schema";
 import { getGuide, libraryGuides, liveGuides, readyGuides } from "@/lib/store";
 import { longestReport } from "@/lib/wait";
@@ -51,15 +51,11 @@ export default async function Home() {
         <Lanes managed work={mins(gmail.handsOn.minMinutes, gmail.handsOn.maxMinutes)} wait={`${waitText(gmail.wait)} of review`} waits />
         <p className="links"><span className="soft">Example: Gmail</span><Link href="/g/gmail#composio">See the Gmail plan</Link><a href={LINKS.catalogue} target="_blank" rel="noreferrer">Composio&apos;s list, read 23 Dec 2026</a></p>
       </section>}
-      {recent.length > 0 && <section className="band"><h2>Recently <em>researched live</em></h2><ul className="cards">{recent.map((g) => {
-        const waits = g.wait.kind === "review" || g.wait.kind === "partner", reported = longestReport(g.wait);
-        return <li key={g.slug}><Link href={`/g/${g.slug}`} className="card">
-          <div className="head"><h3>{g.app.name}</h3><span className="tag">{LEVEL[g.difficulty.launch]} to launch</span></div>
-          <dl><div><dt>Your work</dt><dd>{mins(g.handsOn.minMinutes, g.handsOn.maxMinutes)}</dd></div>
-            <div className={waits ? "waits" : undefined}><dt>Approval wait</dt><dd>{g.wait.kind === "none" ? "None" : waitText(g.wait)}</dd>{waits && reported && <dd className="note">Reported: {length(reported)}</dd>}</div></dl>
-          <p className="soft small">{g.headline}</p>
-        </Link></li>;
-      })}</ul></section>}
+      {recent.length > 0 && <section className="band"><h2>Recently <em>researched live</em></h2><ul className="cards">{recent.map((g) => <li key={g.slug}><Link href={`/g/${g.slug}`} className="card">
+        <h3>{g.app.name}</h3>
+        <p className="small">{mins(g.handsOn.minMinutes, g.handsOn.maxMinutes)} of work<br />{g.wait.kind === "none" ? "No approval wait" : <span className={g.wait.kind === "unknown" ? undefined : "waits"}>Wait: {waitText(g.wait).toLowerCase()}</span>}</p>
+        <p className="soft small">{g.headline}</p>
+      </Link></li>)}</ul></section>}
       {gmail && <Terminal g={gmail} />}
     </main>
   );

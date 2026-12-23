@@ -105,7 +105,7 @@ textarea.field { padding-block: 14px; resize: vertical; line-height: 1.5; }
 .pin { position: absolute; top: 7px; width: 14px; height: 14px; margin-left: -7px; border-radius: 99px; background: var(--paper); border: 3px solid var(--ink); animation: pop .5s var(--spring) backwards; animation-delay: calc(.9s + var(--n) * .08s); } @keyframes pop { from { transform: scale(0); } }
 .key { display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 12.5px; color: var(--soft); } .key i { display: inline-block; width: 14px; height: 14px; border-radius: 0; margin-right: 8px; vertical-align: -2px; } .key .dot-key { border: 3px solid var(--ink); border-radius: 99px; background: var(--paper); } .chart .key { padding: 18px clamp(8px, 1vw, 12px) 0; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr)); gap: 16px; }
-.card { display: flex; flex-direction: column; gap: 8px; height: 100%; padding: 20px 22px; border: 1px solid var(--line); border-radius: 0; transition: border-color .2s, box-shadow .25s, transform .35s var(--ease); } .card:hover { border-color: var(--teal); box-shadow: var(--float); transform: translateY(-2px); }
+.card { display: flex; flex-direction: column; gap: 8px; height: 100%; padding: 20px 22px; border: 1px solid var(--line); border-radius: 0; transition: border-color .2s, box-shadow .25s, transform .35s var(--ease); } .card:hover { border-color: var(--soft); box-shadow: var(--float); transform: translateY(-2px); }
 
 /* Guide */
 .verdict { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 34px; background: var(--paper); border: 1px solid var(--line); border-radius: 0; box-shadow: var(--lift); } .verdict > div { padding: 20px 22px; } .verdict > div + div { border-left: 1px solid var(--line); }
@@ -217,8 +217,5 @@ details::details-content { height: 0; opacity: 0; overflow: clip; transition: he
 .prompt { display: inline-flex; align-items: center; min-height: 38px; padding: 0; font-weight: 600; font-size: 15px; color: var(--deep); text-align: left; transition: transform .3s var(--spring); } .prompt:hover { text-decoration: underline; text-underline-offset: 4px; } .prompt:active { transform: scale(.98); } .prompt .swap > span:first-child { display: inline-flex; align-items: center; gap: 8px; }
 @media (pointer: coarse) { .prompt { min-height: 44px; } }
 .prompt .swap > span { justify-self: start; }
-.card { background: var(--paper); gap: 0; padding: 0; } .card .head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 18px 20px 14px; } .card .tag { flex: none; }
-.card dl { display: grid; grid-template-columns: 1fr 1fr; border-block: 1px solid var(--line); } .card dl > div { padding: 12px 20px 14px; } .card dl > div + div { border-left: 1px solid var(--line); } .card dt { font: 12px var(--mono); text-transform: uppercase; color: var(--soft); } .card dd { font-size: 19px; line-height: 1.25; margin-top: 5px; } .card .note { font-size: 13px; }
-.card .waits { background: var(--amber-bg); } .card .waits :is(dt, dd) { color: var(--amber-ink); }
-.card > p { padding: 14px 20px 18px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; margin: 0; }
-.card dl { min-height: 94px; }
+.card { background: var(--paper); padding: 24px 26px; gap: 12px; } .card .waits { color: var(--amber-ink); }
+.card .soft { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
