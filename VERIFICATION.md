@@ -62,7 +62,7 @@ What went wrong, and what we changed afterwards:
 - **Strava's community site counted as Strava speaking.** It is now treated as a forum.
 - **Intercom's headline gave a different review time from the guide.** It came from a field with no source. That field no longer reaches the headline.
 
-We have not repeated the test on the public site since these changes.
+We ran Spotify again on our own computer with the new version. It now says 5 everywhere, but still does not say who can apply for more. We have not repeated the full test on the public site, so the Spotify guide saved there may still show 25.
 
 ## Reviews that are not OAuth approval
 
