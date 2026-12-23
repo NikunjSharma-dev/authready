@@ -84,3 +84,6 @@ export async function takeRunSlot(kind = "runs", cap = Number(process.env.DAILY_
   await put(file, String(n + 1), { access: "private", allowOverwrite: true, addRandomSuffix: false, contentType: "application/json" });
   return true;
 }
+
+/** Composio toolkit ID to ready guide, so search can open one straight away. */
+export const readyGuides = async () => Object.fromEntries((await libraryGuides()).flatMap((g) => (g.composio.toolkit ? [[g.composio.toolkit, g.slug]] : []))) as Record<string, string>;

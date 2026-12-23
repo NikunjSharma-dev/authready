@@ -24,6 +24,8 @@ export default function Page() {
       <ol className="list">{stages.map(([a, b]) => <li key={a}><b>{a}.</b> {b}</li>)}</ol>
       <h2 style={{ marginTop: 48 }}>What the labels mean</h2>
       <ul className="list">{labels.map(([n, c, t]) => <li key={n}><span className={`ev ${c}`} style={{ marginLeft: 0, marginRight: 10 }}><b className="chip">{n}</b></span>{t}</li>)}</ul>
+      <h2 style={{ marginTop: 48 }}>Where Composio fits</h2>
+      <p>AuthReady covers the part before a connection exists: the provider&apos;s console, the review and the wait. Composio covers what comes after: the sign-in, the tokens and the refreshes. Each guide says whether Composio already runs a shared app you can launch on, then gives you the callback URL and the code to plug in your own. We follow Composio&apos;s published docs and type-check the TypeScript against its SDK, but have not run it with a real app. We never ask for keys.</p>
       <h2 style={{ marginTop: 48 }}>When you get stuck</h2>
       <p>Every guide has a box for the error or reviewer email you got. The agent researches that exact message, checks its quotes the same way, and drafts a reply if a reviewer wrote to you. We hide email addresses and likely keys first and save nothing you paste.</p>
       <h2 style={{ marginTop: 48 }}>Limits</h2>

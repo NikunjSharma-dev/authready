@@ -1,6 +1,6 @@
+import { COMPOSIO_CALLBACK, connectTs, LINKS, toolkit } from "./composio";
 import type { Guide } from "./schema";
 
-export const COMPOSIO_CALLBACK = "https://backend.composio.dev/api/v3/toolkits/auth/callback";
 export type Inputs = { name: string; redirect: string; scopes: string[] };
 
 export const ROUTE = {
@@ -53,7 +53,7 @@ export const registerCommand = (endpoint: string, i: Inputs) =>
 /** Uses your domain when the redirect URL is on it. A local or Composio callback says nothing about where you can host a file. */
 export function clientMetadataUrl(redirect: string) {
   const u = URL.canParse(redirect) ? new URL(redirect) : null;
-  const yours = u?.protocol === "https:" && !redirect.startsWith("https://backend.composio.dev/") && !/your_domain/i.test(u.host);
+  const yours = u?.protocol === "https:" && !redirect.startsWith(COMPOSIO_CALLBACK) && !/your_domain/i.test(u.host);
   return `${yours ? u.origin : "https://YOUR_DOMAIN"}/oauth/client-metadata.json`;
 }
 export const clientMetadata = (i: Inputs) => JSON.stringify({
@@ -77,11 +77,11 @@ export function authConfig(g: Pick<Guide, "app" | "automation" | "discoveredMeta
 }
 
 /** A complete task for a coding agent, built from checked facts instead of a model's summary. */
-export function agentBrief(g: Pick<Guide, "app" | "slug" | "discoveredMeta" | "gotchas" | "labels" | "automation">, i: Inputs) {
-  const key = g.slug.replace(/-live$/, "").replace(/-/g, "_").toUpperCase();
+export function agentBrief(g: Pick<Guide, "app" | "slug" | "discoveredMeta" | "gotchas" | "labels" | "automation" | "composio">, i: Inputs) {
+  const kit = toolkit(g), key = kit?.env || g.slug.replace(/-live$/, "").replace(/-/g, "_").toUpperCase();
   const e = g.discoveredMeta || {}, cimd = g.automation.route === "cimd";
   const facts = g.gotchas.filter((_, n) => ["documented", "tested"].includes(g.labels[`gotchas.${n}`])).map((c) => `- ${c.text}`);
-  const composio = i.redirect.startsWith("https://backend.composio.dev/");
+  const composio = i.redirect.startsWith(COMPOSIO_CALLBACK);
   return `Add "Connect ${g.app.name}" to this project with OAuth 2.0. ${cimd ? "This provider accepts a hosted client metadata URL as the client ID, so nobody has to register an app." : "I will create the OAuth app in the provider's console."} You do everything else.
 
 Values
@@ -94,7 +94,7 @@ Values
 Do this
 1. ${cimd ? `Serve this file at ${clientMetadataUrl(i.redirect)} and use that URL as the client ID. Check the provider's docs for extra required fields.\n${clientMetadata(i)}` : `Add ${key}_CLIENT_ID and ${key}_CLIENT_SECRET to .env.example with empty values. Check that .env files are ignored by git.`}
 ${composio
-    ? `2. The redirect URI belongs to Composio, so do not write a callback route or store tokens. Prepare a Composio auth config for this toolkit that uses ${cimd ? "that client ID" : "those two variables"} and the redirect URI above.\n3. Add a button that starts the Composio connection for the signed-in user, and handle a failed or cancelled connection.`
+    ? `2. The redirect URI belongs to Composio, so do not write a callback route or store tokens. Prepare a Composio auth config for this toolkit that uses ${cimd ? "that client ID" : "those two variables"} and the redirect URI above.\n3. Add a button that starts the Composio connection for the signed-in user, and handle a failed or cancelled connection.${kit && !cimd ? `\n   Start from this code, which follows ${LINKS.code}:\n\n${connectTs(kit, i.name, i.redirect)}` : ""}`
     : "2. Write the start route. Send a random state value and check it on return. Use PKCE if it is supported.\n3. Write the callback route at the path of the redirect URI. Exchange the code on the server, then store tokens encrypted, per user.\n4. Handle refresh, a revoked token and a user who presses Cancel."}
 
 Facts from the provider's docs

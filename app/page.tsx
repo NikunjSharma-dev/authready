@@ -1,9 +1,12 @@
 import Link from "next/link";
 import Ask from "@/components/Ask";
+import { Lanes } from "@/components/Composio";
 import Days from "@/components/Days";
+import catalogue from "@/data/composio.json";
+import { LINKS } from "@/lib/composio";
 import { LEVEL, mins, waitText } from "@/lib/format";
 import type { Guide } from "@/lib/schema";
-import { getGuide, libraryGuides, liveGuides } from "@/lib/store";
+import { getGuide, libraryGuides, liveGuides, readyGuides } from "@/lib/store";
 import { longestReport } from "@/lib/wait";
 
 // Rebuilt hourly and after each live run, so visits do not use up free storage operations.
@@ -12,19 +15,21 @@ export const revalidate = 3600;
 const length = (d: number) => waitText({ kind: "review", minDays: d, maxDays: d });
 
 export default async function Home() {
-  const [library, live] = await Promise.all([libraryGuides(), liveGuides()]);
+  const [library, live, ready] = await Promise.all([libraryGuides(), liveGuides(), readyGuides()]);
   const known = new Set(library.map((g) => g.slug));
   const recent = (await Promise.all(live.filter((l) => !known.has(l.slug)).slice(0, 9).map((l) => getGuide(l.slug)))).filter((g): g is Guide => !!g);
   const rows = library.map((g) => ({ g, stated: g.wait.maxDays ?? g.wait.minDays, reported: longestReport(g.wait) })).sort((a, b) => (a.stated ?? a.reported ?? 0) - (b.stated ?? b.reported ?? 0));
   const max = Math.max(...rows.flatMap((r) => [r.stated ?? 0, r.reported ?? 0])) * 1.04;
   const pct = (d: number) => `${(d / max) * 100}%`;
+  const managed = (catalogue as unknown as [string, string, number][]).filter((r) => r[2]).length;
+  const gmail = library.find((g) => g.slug === "gmail");
   return (
     <main className="wrap">
       <div className="hero">
         <Days />
-        <h1>How long until your OAuth app is approved?</h1>
+        <h1>How long until your OAuth app is <mark>approved?</mark></h1>
         <p>Get a guide with the work, the wait, the blockers and your next step. If we don&apos;t have the app yet, an agent researches it while you watch.</p>
-        <Ask />
+        <Ask ready={ready} />
       </div>
       <section id="guides" aria-label="Ready guides">
         <div className="chart">
@@ -38,7 +43,13 @@ export default async function Home() {
           <p className="key"><span><i style={{ background: "var(--you)" }} />Your work, not to scale</span><span><i className="wait" />Wait the provider states</span><span><i className="guess" />No official time</span><span><i className="dot-key" />Longest wait a developer reported</span></p>
         </div>
       </section>
-      {recent.length > 0 && <section className="band"><h2>Recently researched live</h2><ul className="cards">{recent.map((g) => <li key={g.slug}><Link href={`/g/${g.slug}`} className="card"><h3>{g.app.name}</h3><p className="small">{mins(g.handsOn.minMinutes, g.handsOn.maxMinutes)} of work. {g.wait.kind === "none" ? "No approval wait." : `Wait: ${waitText(g.wait).toLowerCase()}.`} {LEVEL[g.difficulty.launch]} to launch.</p><p className="soft small">{g.headline}</p></Link></li>)}</ul></section>}
+      {gmail && <section className="plan" aria-labelledby="ship">
+        <h2 id="ship">Ship today. <em>Get approved in the background.</em></h2>
+        <p className="lead">Composio runs shared OAuth apps for {managed} toolkits, so your users can connect while your own app is still in review. For the other {catalogue.length - managed} you bring your own app. Each guide shows which case you are in and gives you the code to connect it.</p>
+        <Lanes managed work={mins(gmail.handsOn.minMinutes, gmail.handsOn.maxMinutes)} wait={`${waitText(gmail.wait)} of review`} waits />
+        <p className="links"><span className="soft">Example: Gmail</span><Link href="/g/gmail#composio">See the Gmail plan</Link><a href={LINKS.catalogue} target="_blank" rel="noreferrer">Composio&apos;s list, read 23 Dec 2026</a></p>
+      </section>}
+      {recent.length > 0 && <section className="band"><h2>Recently <em>researched live</em></h2><ul className="cards">{recent.map((g) => <li key={g.slug}><Link href={`/g/${g.slug}`} className="card"><h3>{g.app.name}</h3><p className="small">{mins(g.handsOn.minMinutes, g.handsOn.maxMinutes)} of work. {g.wait.kind === "none" ? "No approval wait." : `Wait: ${waitText(g.wait).toLowerCase()}.`} {LEVEL[g.difficulty.launch]} to launch.</p><p className="soft small">{g.headline}</p></Link></li>)}</ul></section>}
     </main>
   );
 }

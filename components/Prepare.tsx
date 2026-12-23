@@ -1,6 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
-import { agentBrief, authConfig, clientMetadata, clientMetadataUrl, COMPOSIO_CALLBACK, PREFILL, redirectProblem, registerCommand, ROUTE, splitScopes } from "@/lib/prepare";
+import { COMPOSIO_CALLBACK, needsOwnCallback } from "@/lib/composio";
+import { agentBrief, authConfig, clientMetadata, clientMetadataUrl, PREFILL, redirectProblem, registerCommand, ROUTE, splitScopes } from "@/lib/prepare";
 import type { Guide } from "@/lib/schema";
 import { Copy, Evidence, Tick } from "./Guide";
 
@@ -35,7 +36,7 @@ export default function Prepare({ g }: { g: Guide }) {
   const i = { name: name.trim() || "My agent", redirect: redirect.trim(), scopes };
   const example = redirect.includes("YOUR_DOMAIN");
   const problem = redirectProblem(i.redirect);
-  const hint = example ? "Replace YOUR_DOMAIN with your own." : problem || (back === 1 ? "Composio receives the user and stores the tokens for you." : "This must match your code exactly.");
+  const hint = example ? "Replace YOUR_DOMAIN with your own." : problem || (back === 1 ? needsOwnCallback(g) ? "Fine for testing. If you will submit for Google verification, use a callback on your own domain that forwards to Composio. The code is in the Composio section below." : "Composio receives the user and stores the tokens for you." : "This must match your code exactly.");
   const kit = PREFILL[g.slug.replace(/-live$/, "")];
   const made = kit?.build(i);
   const brief = agentBrief(g, i);
@@ -55,7 +56,7 @@ export default function Prepare({ g }: { g: Guide }) {
   const out = outputs.find((o) => o.id === pick) || outputs[0];
   return (
     <section id="prepare" className="prepare">
-      <h2 style={{ marginBottom: 10 }}>Get it ready before you sign in</h2>
+      <h2 style={{ marginBottom: 10 }}>Get it ready <em>before you sign in</em></h2>
       <div style={{ maxWidth: 720 }}><b>{ROUTE[a.route]}. </b>{a.summary.text}<Evidence g={g} path="automation" ev={a.summary.evidence} />{a.docUrl && <> <a href={a.docUrl} target="_blank" rel="noreferrer">Read the provider&apos;s page</a></>}</div>
       <div className="fields">
         <div><label className="lab" htmlFor="app-name">App name</label><input id="app-name" className="field" value={name} maxLength={35} onChange={(x) => setName(x.target.value)} /></div>

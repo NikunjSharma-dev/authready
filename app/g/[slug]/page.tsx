@@ -23,7 +23,7 @@ export default async function Page({ params }: Props) {
   const count = (l: string) => Object.values(g.labels).filter((x) => x === l).length;
   return (
     <main>
-      <Tabs items={[["overview", "Overview"], ["prepare", "Prepare"], ["steps", "Steps"], ["requirements", "Requirements"], ["stuck", "Stuck?"], ["sources", "Sources"]]} />
+      <Tabs items={[["overview", "Overview"], ["prepare", "Prepare"], ["composio", "Composio"], ["steps", "Steps"], ["requirements", "Requirements"], ["stuck", "Stuck?"], ["sources", "Sources"]]} />
       <GuideView g={g}>
         <p className="small soft" style={{ marginTop: 12 }}>Researched {g.createdAt.slice(0, 10)}{g.origin === "live" ? " by the live agent. No person has reviewed it." : g.review ? `, sample rechecked against provider pages ${g.review.date}.` : " by the agent."} {g.tests.length} live checks. Claims: {count("tested") > 0 && `${count("tested")} tested, `}{count("documented")} documented, {count("reported")} reported, {count("unverified")} unverified.</p>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 18 }}>

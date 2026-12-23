@@ -36,7 +36,7 @@ export default function Days() {
         const breath = still.matches ? 0.75 : 0.75 + 0.25 * Math.sin(now / 1100 - c * 0.5 - r * 0.3);
         const grow = heat[i] * 3;
         ctx.beginPath();
-        ctx.roundRect(x - grow, y - grow, SIZE + grow * 2, SIZE + grow * 2, 6 + grow * 0.5);
+        ctx.rect(x - grow, y - grow, SIZE + grow * 2, SIZE + grow * 2);
         if (kind) { ctx.fillStyle = `rgb(${colors[kind]} / ${((0.07 + noise(day) * 0.3) * breath * edge + heat[i] * 0.5).toFixed(3)})`; ctx.fill(); }
         else if (heat[i]) { ctx.fillStyle = `rgb(${colors.work} / ${(heat[i] * 0.2).toFixed(3)})`; ctx.fill(); }
         ctx.strokeStyle = `rgb(${colors[kind || "line"]} / ${((kind ? 0.1 : 0.09) * edge * low + heat[i] * 0.55).toFixed(3)})`;
@@ -56,7 +56,7 @@ export default function Days() {
     const wake = () => { clearTimeout(timer); if (!frame) frame = requestAnimationFrame(loop); };
     const read = () => {
       const s = getComputedStyle(document.documentElement), v = (n: string) => rgb(s.getPropertyValue(n).trim());
-      colors = { work: v("--teal"), wait: v("--amber"), line: v("--line-2") };
+      colors = { work: v("--cell"), wait: v("--amber"), line: v("--line-2") };
       wake();
     };
     const size = () => {

@@ -25,6 +25,12 @@ Existing setup docs, including good ones, cover the clicks. They seldom say how 
 11. **Guides are for agents too.** Add `.md` or `.json` to any guide URL, or use `/llms.txt`.
 12. **Newer OAuth standards are checked live.** The agent looks for Client ID Metadata Documents (CIMD), dynamic client registration (RFC 7591) and protected resource metadata (RFC 9728). An MCP server's support never counts for the main API. Neither does metadata on the main domain that names a different authorize URL from the docs. Slack's, for example, describes "Sign in with Slack".
 
+13. **Ship on Composio's app, get approved in the background.** If Composio runs a shared OAuth app for the provider, the guide opens that path first and draws both clocks: users connect today, your own app goes through review, and each user reconnects once. Otherwise it shows what your app unlocks.
+14. **The handoff is code.** Every guide for a catalogued app gives the callback URL, toolkit ID and auth config code for Composio. For Google apps it also writes the forwarding route, because Composio's Google guides ask for a callback on your own domain before verification.
+15. **The look follows Composio's site** (type, square edges, hairlines, blue), so the guides would sit naturally beside it. No logo is used, and the footer says the project is independent.
+
+What we learned from Composio, Nango, Arcade, WorkOS and Pipedream, and what we changed because of it, is in [docs/STUDY.md](docs/STUDY.md).
+
 We left out all 100 guides, accounts, comparison pages and automated form filling.
 
 ## Architecture boundary: why AuthReady stops before token brokerage
@@ -46,6 +52,7 @@ It covers what comes before the broker. It checks live whether registration can 
 | Which steps need a person | `lib/owners.ts` |
 | Sorting and reading waiting times | `lib/wait.ts` |
 | Filled-in links, client metadata, server config and the coding agent task | `lib/prepare.ts` |
+| Composio callback, auth config code and handoff notes | `lib/composio.ts` |
 | Live endpoint tests and metadata discovery | `lib/tests.ts` |
 | What the metadata proves about the main API | `lib/protocol.ts` |
 | Search, page reading, blocked private hosts | `lib/net.ts` |
@@ -74,6 +81,7 @@ npm run guides -- "Zoom" "Notion"   # add guides to data/guides
 - Steps behind a login come from docs, not from a completed setup. No app was taken through a real approval.
 - Difficulty and hands-on time are the model's estimates, not timed.
 - The Slack and Linear links follow their published formats. We have not pressed Create on them.
+- The Composio code follows its docs, and the TypeScript compiles against `@composio/core`. We have not run it with a real API key and OAuth app. Which toolkits are managed was read on 23 Dec 2026.
 - CIMD and registration support come from what a server advertises. We did not register a client or run a login with either.
 - A matching quote proves the words are on the page, not that the provider still works that way. Reports skew slow, because people post when they are stuck.
 - Live guides use a smaller model. They are thinner than the ready ones and vary between runs.

@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { BIAS, composioLine, LABEL, LEVEL, mins, OWNER, waitNote, waitRows, waitText } from "@/lib/format";
 import type { Guide, Label } from "@/lib/schema";
+import Composio from "./Composio";
 import Prepare from "./Prepare";
 
 type Deep<T> = T extends (infer U)[] ? (Deep<U> | undefined)[] : T extends object ? { [K in keyof T]?: Deep<T[K]> } : T;
@@ -99,7 +100,7 @@ export default function GuideView({ g, live = false, children }: { g: PartialGui
 
       <div className={live ? "" : "wrap"}>
         <div className="band cols">
-          {g.needOwnApp?.text && <section><h2>Do you need your own app?</h2><div>{g.needOwnApp.text}<Evidence g={g} path="needOwnApp" ev={g.needOwnApp.evidence} /></div>{g.composio?.status && <p style={{ marginTop: 12 }}>{composioLine(g as Guide)} <a href="https://docs.composio.dev/toolkits/managed-auth" target="_blank" rel="noreferrer">Composio&apos;s list</a></p>}</section>}
+          {g.needOwnApp?.text && <section><h2>Do you need your own app?</h2><div>{g.needOwnApp.text}<Evidence g={g} path="needOwnApp" ev={g.needOwnApp.evidence} /></div>{g.composio?.status && live && <p style={{ marginTop: 12 }}>{composioLine(g as Guide)} <a href="https://docs.composio.dev/toolkits/managed-auth" target="_blank" rel="noreferrer">Composio&apos;s list</a></p>}</section>}
           {g.beforeApproval?.text && <section><h2>What works before approval</h2><div>{g.beforeApproval.text}<Evidence g={g} path="beforeApproval" ev={g.beforeApproval.evidence} /></div></section>}
           {!!rows.length && <section><h2>How long approval takes</h2><ul className="list">{rows.map((r) => r.c.text && <li key={r.path}><b>{r.who}. </b>{r.c.text}<Evidence g={g} path={r.path} ev={r.c.evidence} /></li>)}</ul>{!!w?.reports?.length && <p className="soft small">{BIAS}</p>}</section>}
           {!!g.fieldTest && <section><h2>We did this for real</h2><p>{g.fieldTest.date}: {g.fieldTest.minutes} minutes by hand, {g.fieldTest.stoppedAt}. We had estimated {g.fieldTest.estimate}.</p><ul className="list" style={{ marginTop: 12 }}>{g.fieldTest.wrong?.map((x, i) => x && <li key={i}><b>Our guide was wrong. </b>{x.found}<br /><span className="soft">Fixed: {x.fixed}</span></li>)}{g.fieldTest.worked?.map((x, i) => <li key={`w${i}`}><b>Worked. </b>{x}</li>)}</ul></section>}
@@ -108,6 +109,7 @@ export default function GuideView({ g, live = false, children }: { g: PartialGui
         {!!g.scopeTiers?.length && <section style={{ paddingBottom: 60 }}><h2>Your scopes decide the path</h2><ul className="tiers">{g.scopeTiers.map((t, i) => t?.tier && <li key={i}><h3>{t.tier}</h3><div><p className="soft">{t.lets}</p>{!!t.scopes?.length && <p style={{ marginTop: 8 }}>{t.scopes.map((x, j) => <code key={j}>{x}</code>)}</p>}</div><div>{t.needs}<Evidence g={g} path={`scopeTiers.${i}`} ev={t.evidence} /></div></li>)}</ul></section>}
 
         {!live && <Prepare g={g as Guide} />}
+        {!live && <Composio g={g as Guide} />}
 
         {!!steps.length && <section id="steps" style={{ paddingBottom: 48 }}>
           <h2>Steps{!live && done.length > 0 && <span className="soft" style={{ fontSize: 16, marginLeft: 12 }}>{done.filter((i) => i < steps.length).length} of {steps.length} done</span>}</h2>
