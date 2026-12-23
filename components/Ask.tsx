@@ -6,7 +6,7 @@ type Row = [name: string, id: string, managed: number];
 const key = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 
 /** Search over Composio's OAuth catalogue. It loads on first focus, so it costs nothing until someone types. */
-export default function Ask({ ready }: { ready: Record<string, string> }) {
+export default function Ask({ ready, saved = [] }: { ready: Record<string, string>; saved?: string[] }) {
   const [q, set] = useState("");
   const [rows, setRows] = useState<Row[]>([]);
   const [open, setOpen] = useState(false);
@@ -36,7 +36,7 @@ export default function Ask({ ready }: { ready: Record<string, string> }) {
       <ul id="hits" role="listbox" aria-label="Apps in Composio's OAuth catalogue" hidden={!show}>
         {hits.map((h, i) => (
           <li key={h[1]} id={`hit-${i}`} role="option" aria-selected={i === at} onMouseEnter={() => setAt(i)} onMouseDown={(e) => { e.preventDefault(); go(h[0], h[1]); }}>
-            <b>{h[0]}</b><span className={h[2] ? "tag blue" : "tag"}>{h[2] ? "Managed by Composio" : "Bring your own app"}</span><span className="soft small">{ready[h[1]] ? "Guide ready" : "Research live"}</span>
+            <b>{h[0]}</b><span className={h[2] ? "tag blue" : "tag"}>{h[2] ? "Managed by Composio" : "Bring your own app"}</span><span className="soft small">{ready[h[1]] || saved.some((s) => key(s) === key(h[0])) ? "Guide ready" : "Research live"}</span>
           </li>
         ))}
       </ul>

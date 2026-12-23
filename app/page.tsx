@@ -29,7 +29,7 @@ export default async function Home() {
         <Days />
         <h1>How long until your OAuth app is <mark>approved?</mark></h1>
         <p>Get a guide with the work, the wait, the blockers and your next step. If we don&apos;t have the app yet, an agent researches it while you watch.</p>
-        <Ask ready={ready} />
+        <Ask ready={ready} saved={live.map((l) => l.slug)} />
       </div>
       <section id="guides" aria-label="Ready guides">
         <div className="chart">
