@@ -66,6 +66,8 @@ npm run guides -- "Zoom" "Notion"   # add guides to data/guides
 
 `BLOB_READ_WRITE_TOKEN` comes from `vercel blob create-store`. Without it the ready guides work, but live guides cannot be saved.
 
+Every push to `main` deploys through Vercel, and pull requests get a preview. A failing test stops the deploy. GitHub Actions runs the same tests plus lint.
+
 ## Limitations
 
 - Steps behind a login come from docs. We took no app through setup or approval.
