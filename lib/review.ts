@@ -1,4 +1,4 @@
-import type { Draft, LogEntry } from "./schema";
+import type { Draft, Guide, LogEntry } from "./schema";
 import type { Loaded } from "./evidence";
 
 /**
@@ -93,4 +93,10 @@ export function keepOAuthReview(draft: Draft, sources: Loaded[], app: string): L
   if (/review|listing|marketplace|extension|approv/i.test(draft.headline)) draft.headline = `We found a review for ${app}'s directory or extensions, but none for connecting users through your own OAuth app.`;
   draft.unknowns = [{ question: `Does ${app} review an OAuth app before other customers can connect?`, howToFindOut: "We found a review only for its app directory or extensions. Connect an account from a second company early to find out." }, ...draft.unknowns].slice(0, 5);
   return log;
+}
+
+/** True when a new run is clearly thinner than the guide it would replace. */
+export function weaker(next: Pick<Guide, "steps" | "labels">, before: Pick<Guide, "steps" | "labels">) {
+  const backed = (g: Pick<Guide, "labels">) => Object.values(g.labels).filter((l) => l === "documented" || l === "tested").length;
+  return backed(next) < backed(before) * 0.7 || next.steps.length < before.steps.length * 0.6;
 }

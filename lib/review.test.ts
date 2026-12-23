@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Loaded } from "./evidence";
 import { docsUseConsole } from "./leads";
-import { doubtNoWait, gateLines, keepOAuthReview, listingIsGate, otherProduct, shareLines } from "./review";
-import type { Draft } from "./schema";
+import { doubtNoWait, gateLines, keepOAuthReview, listingIsGate, otherProduct, shareLines, weaker } from "./review";
+import type { Draft, Guide } from "./schema";
 
 const page = (id: string, title: string, url: string, text = "", kind: Loaded["kind"] = "official"): Loaded => ({ id, title, url, text, kind, fetchedAt: "2026-12-23" });
 const draft = (source: string, quote: string, title = "Submit for review") => {
@@ -89,4 +89,8 @@ test("the sentence that lets other users connect is found, as on Airtable", () =
   assert.equal(g.wait.kind, "none");
   assert.deepEqual(g.beforeApproval.evidence, share);
   assert.equal(shareLines([page("S1", "Apps", "https://x.dev/a", "Other users cannot install your app until it has been approved by our team.")]).length, 0);
+});
+test("a thin second run does not replace a better guide", () => {
+  const g = (steps: number, backed: number) => ({ steps: Array(steps), labels: Object.fromEntries(Array.from({ length: backed }, (_, i) => [`steps.${i}`, "documented"])) }) as unknown as Guide;
+  assert.deepEqual([weaker(g(4, 9), g(7, 20)), weaker(g(3, 20), g(7, 20)), weaker(g(6, 18), g(7, 20)), weaker(g(9, 30), g(4, 9))], [true, true, false, false]);
 });

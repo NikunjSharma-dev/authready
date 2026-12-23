@@ -1,5 +1,6 @@
 import { revalidatePath } from "next/cache";
 import { resolveApp, runAgent } from "@/lib/agent";
+import { weaker } from "@/lib/review";
 import type { RunEvent } from "@/lib/schema";
 import { getGuide, libraryGuides, saveGuide, sameApp, slugify, takeRunSlot } from "@/lib/store";
 
@@ -11,8 +12,7 @@ export async function POST(req: Request) {
   if (q.length < 2) return Response.json({ error: "Enter an app name or website" }, { status: 400 });
   if (/^(https?:\/\/)?(\[|\d{1,3}(\.\d{1,3}){3}|localhost)/i.test(q)) return Response.json({ error: "Enter an app name or public website" }, { status: 400 });
   const enc = new TextEncoder();
-  let open = true, gone = false;
-  req.signal.addEventListener("abort", () => { gone = true; });
+  let open = true;
   const stream = new ReadableStream({
     async start(ctl) {
       const emit = (e: RunEvent) => { if (open) try { ctl.enqueue(enc.encode(JSON.stringify(e) + "\n")); } catch { open = false; } };
@@ -33,10 +33,13 @@ export async function POST(req: Request) {
         const isLibrary = (await libraryGuides()).some((g) => g.slug === slug);
         if (isLibrary) slug += "-live";
         else if (have && !sameApp(have.app.domain, app.domain)) slug = slugify(app.domain);
-        // A second run that was cancelled must not replace the guide people already use.
-        if (gone && (have || isLibrary)) return;
-        await saveGuide({ ...guide, slug });
-        revalidatePath("/");
+        // The free model has weak runs. One of those must not replace a better guide that people already use.
+        const before = have?.slug === slug ? have : await getGuide(slug);
+        if (before && weaker(guide, before)) emit({ t: "step", id: "kept", text: "This run found less than the last one, so the earlier guide was kept", state: "warn" });
+        else {
+          await saveGuide({ ...guide, slug });
+          revalidatePath("/");
+        }
         emit({ t: "done", slug });
       } catch (e) {
         console.error("run failed", e);
@@ -48,7 +51,7 @@ export async function POST(req: Request) {
         try { ctl.close(); } catch {}
       }
     },
-    cancel() { open = false; gone = true; },
+    cancel() { open = false; },
   });
   return new Response(stream, { headers: { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store", "x-accel-buffering": "no" } });
 }
