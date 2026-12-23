@@ -57,7 +57,7 @@ export const draftSchema = z.object({
       ownerWhy: z.string().describe("Why this owner, at most 12 words"),
       minutes: z.number().describe("Active minutes, 0 for provider waits"),
       detail: z.string().describe("Exactly what to do, 1 to 4 sentences, naming real menus and fields from the sources"),
-      values: z.array(z.object({ label: z.string(), value: z.string() })).describe("Values to paste: URLs, scopes. Use YOUR_ placeholders"),
+      values: z.array(z.object({ label: z.string(), value: z.string() })).describe("Values to paste: URLs, scopes. Write the user's own addresses on https://YOUR_DOMAIN, such as https://YOUR_DOMAIN/oauth/callback. Use YOUR_ placeholders for anything else"),
       agentPrompt: z.string().nullable().describe("Prompt for a coding agent, only when owner is agent or together"),
       evidence: z.array(evidence),
     }),

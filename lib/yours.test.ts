@@ -34,3 +34,7 @@ test("every name the agent gives a blank ends up filled, in the step and in the 
   assert.equal(callback(mine, me), back);
   for (const x of guides) assert.ok(!/YOUR_[A-Z_]*(CALLBACK|REDIRECT|PRIVACY)/.test(JSON.stringify(oneBlank(x).steps.map((s) => s.values))), x.slug);
 });
+test("a domain under another name is the same blank, and its path becomes the callback", () => {
+  const g = oneBlank({ steps: [{ detail: "", agentPrompt: "", values: [{ label: "Redirect URI", value: "https://YOUR_APP_DOMAIN/callback" }, { label: "Again", value: "YOUR_CALLBACK_URL" }] }] } as unknown as Guide);
+  assert.deepEqual(personalise(g, me).steps[0].values.map((v) => v.value), ["https://app.acme.com/callback", "https://app.acme.com/callback"]);
+});

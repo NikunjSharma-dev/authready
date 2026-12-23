@@ -20,7 +20,10 @@ export function fill(text: string, y: Yours) {
   return s;
 }
 /** The agent names the same blank in many ways, such as YOUR_CALLBACK_URL or YOUR_TOS_URL. They all become addresses on YOUR_DOMAIN, so one answer fills them. */
-export function oneBlank<T extends Pick<Guide, "steps">>(g: T): T {
+export function oneBlank<T extends Pick<Guide, "steps">>(raw: T): T {
+  const all = (g: T, f: (text: string) => string): T => ({ ...g, steps: g.steps.map((s) => ({ ...s, detail: f(s.detail), agentPrompt: s.agentPrompt && f(s.agentPrompt), values: s.values.map((v) => ({ ...v, value: f(v.value) })) })) });
+  // Domains first, because the callback is read from them.
+  const g = all(raw, (text) => text.replace(/(?<![A-Z_])YOUR_(?:[A-Z]+_)*DOMAIN(?:_NAME)?(?![A-Z_])/g, "YOUR_DOMAIN"));
   const back = callback(g, NOBODY), at = (path: string) => `https://YOUR_DOMAIN${path}`;
   const tidy = (text: string) => {
     const put = (url: string) => (_: string, before = "") => before + (before ? encodeURIComponent(url) : url);
@@ -28,7 +31,7 @@ export function oneBlank<T extends Pick<Guide, "steps">>(g: T): T {
     return text.replace(blank("CALLBACK|REDIRECT"), put(back)).replace(blank("PRIVACY"), put(at("/privacy"))).replace(blank("TOS|TERMS"), put(at("/terms")))
       .replace(/([?&][\w.]+=)?(?<![A-Z_])(?:https?:\/\/)?YOUR_(?:HOMEPAGE|HOME_PAGE|WEBSITE|SITE|LANDING_PAGE)(?:_UR[LI])?(?![A-Z_])/g, put(at("/")));
   };
-  return { ...g, steps: g.steps.map((s) => ({ ...s, detail: tidy(s.detail), agentPrompt: s.agentPrompt && tidy(s.agentPrompt), values: s.values.map((v) => ({ ...v, value: tidy(v.value) })) })) };
+  return all(g, tidy);
 }
 /** Fills the steps only. Quotes and sources stay as the provider wrote them. */
 export function personalise<T extends { steps?: unknown }>(g: T, y: Yours): T {
