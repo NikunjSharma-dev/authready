@@ -1,12 +1,15 @@
 import type { Draft } from "./schema";
 
-const WORDS: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 };
+const WORDS: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19 };
+const TENS: Record<string, number> = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+/** "forty-seven days" must read as 47, not as the 7 at the end of it. */
+const digits = (text: string) => text.replace(new RegExp(`\\b(${Object.keys(TENS).join("|")})(?:[\\s-](one|two|three|four|five|six|seven|eight|nine))?\\b`, "gi"), (_, t: string, u?: string) => String(TENS[t.toLowerCase()] + (u ? WORDS[u.toLowerCase()] : 0)));
 const UNIT: Record<string, number> = { hour: 1 / 24, day: 1, week: 7, month: 30 };
 
 /** Every length of time in a passage, in days. "10+ weeks" gives 70, and 10 business days give 14. */
 export function daysIn(text: string) {
-  const re = /\b(\d+(?:\.\d+)?|an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b\s*\+?(?:\s*(?:-|–|to)\s*(\d+)\s*\+?)?[\s-]*(full |whole |calendar |business |working )?(hour|day|week|month)s?\b/gi;
-  return [...text.matchAll(re)].flatMap((m) => {
+  const re = /\b(\d+(?:\.\d+)?|an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen)\b\s*\+?(?:\s*(?:-|–|to)\s*(\d+)\s*\+?)?[\s-]*(full |whole |calendar |business |working )?(hour|day|week|month)s?\b/gi;
+  return [...digits(text).matchAll(re)].flatMap((m) => {
     const size = UNIT[m[4].toLowerCase()] * (/business|working/i.test(m[3] || "") ? 1.4 : 1);
     return [WORDS[m[1].toLowerCase()] || m[1], ...(m[2] ? [m[2]] : [])].map((n) => Number(n) * size);
   });

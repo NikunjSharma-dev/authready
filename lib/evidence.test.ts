@@ -68,6 +68,8 @@ test("lengths of time are read from plain sentences", () => {
 test("a reported wait counts only when its quote has the same number", () => {
   const r = (text: string, quote: string) => ({ text, when: null, evidence: [{ source: "S1", quote }] });
   assert.equal(longestReport({ reports: [r("Waited 7 weeks.", "for the last 7 Weeks"), r("Waited over 10 weeks.", "been over 10 weeks with no first response")] }), 70);
+  assert.equal(longestReport({ reports: [r("Waited forty-seven days.", "forty-seven days from submission to approval")] }), 47);
+  assert.deepEqual(daysIn("sixty days, then fifteen days, then twenty one days"), [60, 15, 21]);
   assert.equal(longestReport({ reports: [r("Waited 20 weeks.", "it took a very long time")] }), null);
 });
 test("console work needs a person and code does not", () => {
