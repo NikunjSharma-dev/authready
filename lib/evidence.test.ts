@@ -9,7 +9,7 @@ import { agentBrief, PREFILL, registerCommand } from "./prepare";
 import type { Guide } from "./schema";
 import { redact } from "./redact";
 import { replyText } from "./unstick";
-import { daysIn, longestReport, quotesProvider, reportDate } from "./wait";
+import { calendarDays, daysIn, longestReport, quotesProvider, reportDate } from "./wait";
 
 test("a copied quote is found through markdown and typography", () => {
   const page = "Apps in **Testing** mode expire [refresh tokens](https://x.y) after 7 days – “always”.";
@@ -136,4 +136,9 @@ test("a long page never loses its review time or user limit", () => {
   const noise = Array.from({ length: 60 }, (_, i) => `Register the OAuth client, set scope ${i}, redirect URI, token refresh and publish the app for review.`).join("\n\n");
   for (const line of ["We'll email you to confirm we received your submission, and we aim to send a decision within 10 business days.", "Up to 5 other users can be added on the User Management page."])
     assert.ok(condense(`${noise}\n\n${line}\n\n${noise}`, 3000).includes(line));
+});
+test("business days become calendar days", () => {
+  const wait = (text: string, minDays: number | null, maxDays: number) => { const w = { documented: { text, evidence: [] }, minDays, maxDays }; calendarDays(w); return [w.minDays, w.maxDays]; };
+  assert.deepEqual(wait("Webflow aims to decide within 10 business days.", 10, 10), [null, 14]);
+  assert.deepEqual(wait("Up to 10 business days on one page, 6 weeks for restricted scopes.", 10, 42), [10, 42]);
 });

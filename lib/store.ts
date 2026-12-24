@@ -4,6 +4,7 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { claims, isForum, labelFor } from "./evidence";
 import type { Guide } from "./schema";
+import { calendarDays } from "./wait";
 import { oneBlank } from "./yours";
 
 const DIR = path.join(process.cwd(), "data/guides");
@@ -49,6 +50,7 @@ function upgrade(g: Guide): Guide {
     if (d?.evidence.length && labelFor(d.evidence, byId) === "reported") { g.wait.reports.push({ ...d, when: null }); g.wait.documented = null; delete g.labels["wait.documented"]; if (!g.wait.notice) g.wait.minDays = g.wait.maxDays = null; }
     for (const c of claims(g)) if (g.labels[c.path] === "documented" || !g.labels[c.path]) g.labels[c.path] = labelFor(c.evidence, byId);
   }
+  calendarDays(g.wait);
   return oneBlank(g);
 }
 

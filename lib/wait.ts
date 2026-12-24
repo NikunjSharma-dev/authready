@@ -15,6 +15,14 @@ export function daysIn(text: string) {
   });
 }
 
+/** "Within 10 business days" is up to 14 on a calendar. Models tend to store the plain 10. */
+export function calendarDays(w: Pick<Draft["wait"], "documented" | "minDays" | "maxDays">) {
+  const m = w.documented?.text.match(/\b(within|up to)?\s*(\d+) (?:business|working) days\b/i), n = Number(m?.[2]);
+  if (!m || w.maxDays !== n) return;
+  if (w.minDays === n) w.minDays = m[1] ? null : Math.round(n * 1.4);
+  w.maxDays = Math.round(n * 1.4);
+}
+
 /** The longest wait a developer reported. A number counts only if the claim and its quote both contain it. */
 export function longestReport(w: Pick<Draft["wait"], "reports">) {
   const all = w.reports.flatMap((r) => {
