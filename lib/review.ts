@@ -1,5 +1,5 @@
 import type { Draft, Guide, LogEntry } from "./schema";
-import type { Loaded } from "./evidence";
+import { REVIEW_TIME, USER_CAP, type Loaded } from "./evidence";
 
 /**
  * Only a review that stands between your OAuth app and other people's accounts is OAuth approval.
@@ -35,6 +35,9 @@ function official(pages: Page[], want: (quote: string) => boolean) {
 export const gateLines = (pages: Page[]) => official(pages, (q) => GATE.test(q));
 /** What the docs say must be true before other people can connect, such as Airtable's privacy policy rule. */
 export const shareLines = (pages: Page[]) => official(pages, (q) => /\b(other|external) (users?|customers?|accounts?|companies)\b/i.test(q) && /\b(authori[sz]e|connect|install)\b/i.test(q) && /\b(oauth|integration|app|application|client)\b/i.test(q) && !GATE.test(q));
+
+/** The provider's own number for a review, or for the users allowed before one. */
+export const numberLines = (pages: Page[]) => official(pages, (q) => REVIEW_TIME.test(q) || USER_CAP.test(q));
 
 /** "None" next to a limit on unreviewed apps is a contradiction, so show the choice instead. */
 const CAPPED = /\b(uncertified|unlisted|unapproved|unverified|unreviewed|non-?marketplace)\b[^.]{0,80}\b(apps?|integrations?|clients?)\b/i;

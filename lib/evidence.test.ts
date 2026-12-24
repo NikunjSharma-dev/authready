@@ -132,3 +132,8 @@ test("forum pages on a provider's own site are not official docs", () => {
   for (const u of ["https://kite.trade/forum/discussion/20/x", "https://developers.facebook.com/community/threads/1", "https://discuss.google.dev/t/1"]) assert.ok(isForum(u), u);
   for (const u of ["https://learn.microsoft.com/en-us/linkedin/marketing/community-management-app-review", "https://docs.slack.dev/quickstart"]) assert.ok(!isForum(u), u);
 });
+test("a long page never loses its review time or user limit", () => {
+  const noise = Array.from({ length: 60 }, (_, i) => `Register the OAuth client, set scope ${i}, redirect URI, token refresh and publish the app for review.`).join("\n\n");
+  for (const line of ["We'll email you to confirm we received your submission, and we aim to send a decision within 10 business days.", "Up to 5 other users can be added on the User Management page."])
+    assert.ok(condense(`${noise}\n\n${line}\n\n${noise}`, 3000).includes(line));
+});

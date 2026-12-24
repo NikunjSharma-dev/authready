@@ -105,13 +105,19 @@ export function labelFor(ev: Evidence[], sources: Map<string, Source>): Label {
 
 const KEY = /oauth|redirect|callback|client.?id|client.?secret|scope|review|verif|approv|submi|publish|production|test user|limit|token|expir|refresh|pkce|consent|business days|weeks|months|hours|backlog|queue|manifest|\bcli\b|dynamic client|registration|restricted|sensitive|security assessment|\bcasa\b|unlisted|partner|marketplace|sandbox|register|create|plan|privacy|localhost|https/gi;
 
+/** How long a review takes and how many users fit before it. These are why people open a guide, so a long page must never lose them. */
+const LENGTH = "(?:\\d+|two|three|four|five|six|seven|eight|ten|twelve)\\+?(?:\\s*(?:-|–|to)\\s*\\d+)?[\\s-]+(?:(?:full|calendar|business|working)\\s+)?(?:hours?|days?|weeks?|months?)\\b";
+const DECIDE = "\\b(?:reviews?|reviewed|reviewing|approv\\w+|decision|verification|submissions?)\\b";
+export const REVIEW_TIME = new RegExp(`${DECIDE}[^.\\n]{0,160}\\b${LENGTH}|\\b${LENGTH}[^.\\n]{0,100}${DECIDE}`, "i");
+export const USER_CAP = /\b(?:up to|maximum(?: of)?|limited to|only|at most)\s+(?:\d[\d,]*|two|three|five|ten)\s+(?:(?!apps?\b)[\w-]+\s+){0,3}(?:users?|accounts?|athletes?|testers?|workspaces?)\b/i;
+
 /** Keep the passages about OAuth setup so long pages fit in the prompt. */
 export function condense(text: string, budget = 8000) {
   const clean = text.replace(/!\[[^\]]*\]\([^)]*\)/g, "").replace(/\]\((https?:[^)\s]{120,})[^)]*\)/g, "]").replace(/\n{3,}/g, "\n\n");
   if (clean.length <= budget) return clean;
   const parts = clean.split(/\n\n+/).flatMap((p) => (p.length > 1500 ? p.match(/[\s\S]{1,1500}(?:\s|$)/g) || [p] : [p]));
   const ranked = parts
-    .map((p, i) => ({ i, p, s: ((p.match(KEY) || []).length + (i < 3 ? 2 : 0)) / Math.sqrt(p.length + 80) }))
+    .map((p, i) => ({ i, p, s: ((p.match(KEY) || []).length + (i < 3 ? 2 : 0)) / Math.sqrt(p.length + 80) + (REVIEW_TIME.test(p) || USER_CAP.test(p) ? 1 : 0) }))
     .sort((a, b) => b.s - a.s);
   let n = 0;
   const keep = ranked.filter((r) => (n + r.p.length <= budget ? ((n += r.p.length), true) : false)).sort((a, b) => a.i - b.i);
