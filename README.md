@@ -1,98 +1,81 @@
-# AuthReady
+<p align="center"><img src="app/icon.svg" width="72" alt="AuthReady logo"></p>
 
-Type an app's name or website and get a guide to creating its OAuth app and getting it approved: how hard it is, how much work, how long you wait, what an agent can do and where you take over.
+<h1 align="center">AuthReady</h1>
 
-**Live:** https://authready-five.vercel.app
+<p align="center">Find out how long an OAuth app really takes, before you promise a launch date.<br><a href="https://authready-five.vercel.app">authready-five.vercel.app</a></p>
 
-It is for a developer or agent builder who has to launch an integration and needs to know whether that means an afternoon or a quarter.
+<p align="center"><img src="assets/demo.gif" width="860" alt="Typing slakc still finds Slack. Its guide shows 2 to 10 hours of work and up to 12 weeks of waiting. Then an agent researches Miro live and finds an 8 to 12 week review."><br><sub>Recorded on the live site. The Miro research took 55 seconds and is played at 8x.</sub></p>
 
-## The problem
+To let your users connect Slack or Gmail, you need an OAuth app: a registration with the provider that every connection runs through. Creating one usually takes an afternoon. Getting it approved can take a quarter, and the setup docs rarely mention that.
 
-To let users connect Gmail or Slack, a developer needs an OAuth app: a registration with the provider that every connection runs through. Creating one is usually quick. Approval can take weeks, and developers often find that out late. Setup docs seldom mention the wait, so each guide opens with it.
+Type an app's name or website and AuthReady gives you a guide with the work, the wait, what could block you, and which steps an agent can do. If there is no guide yet, an agent researches the app while you watch, usually in about a minute.
 
-## Key decisions
+```text
+$ npx -y https://authready-five.vercel.app/cli.tgz guide slack
 
-1. **Work and waiting are separate.** Four hours of work and 12 weeks of waiting need different plans. The provider's documented time, its posted notices and developers' own reports are never merged into one number. Testing and launch are rated separately too.
-2. **Every claim needs evidence.** Code checks that each quote is on the cited page, and a second model pass checks that it supports the claim. Claims are labelled tested, documented, reported or unverified, and "unknown" is a valid answer. Code overrules the model on invented quotes, dates and routes.
-3. **Only a review between your OAuth app and customers counts as approval.** Extension, plugin and optional listing reviews do not. This fixed Airtable, which had wrongly shown a 4 to 8 week wait. Connecting your own account does not prove there is no review.
-4. **Docs beat live metadata.** A login server may advertise client metadata documents (CIMD) or client registration while the docs describe a console app. The guide then shows it as an untested shortcut. MCP support never counts for the main API.
-5. **The agent does everything before the login, then stops.** Each step says whether an agent or a person owns it. Slack and Linear guides link to prefilled forms, and every guide includes a task for your coding agent. AuthReady never creates accounts or submits anything.
-6. **Ship on Composio's shared app while your own is in review, then switch.** Where a shared app exists, the guide shows both timelines, and each user reconnects once. AuthReady stops before token brokerage: exchange, refresh and storage belong in a server-side broker such as Composio, not in a prompt. It stores no credentials or tokens, and hands over setup code instead.
+- Difficulty: Easy to test, Hard to launch (our rating)
+- Hands-on work: 2–10 hours (our estimate, not timed)
+- Waiting for approval: Up to 12 weeks. From the provider's docs. Longest wait a developer reported: 4 months.
+- Creating the app: You can skip most of the form
+```
 
-What we learned from Composio and similar products is in [docs/STUDY.md](docs/STUDY.md).
+<sub>Four lines from the output. The full guide has the steps, sources and code.</sub>
 
-**Left out:** the full 100 guides, accounts, comparison pages and automated form filling.
+## Try it
 
-**How we would measure success:** time from opening a guide to a working test connection, the share of apps approved on the first try, and how often a real wait falls inside the range we gave. None of these has been measured yet.
+- **A guide that is ready:** [Slack](https://authready-five.vercel.app/g/slack), [Gmail](https://authready-five.vercel.app/g/gmail), [LinkedIn](https://authready-five.vercel.app/g/linkedin), [Linear](https://authready-five.vercel.app/g/linear) and [Docusign](https://authready-five.vercel.app/g/docusign). Each has a different kind of approval problem.
+- **An app we have never seen:** type any name on the [home page](https://authready-five.vercel.app).
+- **From your coding agent:** add `.md` or `.json` to a guide's URL, or install the [command line tool](cli/README.md) and run `authready agent --install`.
+
+## Run it yourself
+
+You need Node 22 or newer and a Gemini API key.
+
+```bash
+git clone https://github.com/NikunjSharma-dev/authready.git && cd authready
+npm install
+cp .env.example .env.local   # add GOOGLE_GENERATIVE_AI_API_KEY
+npm run dev                  # http://localhost:3000
+npm test
+```
+
+The ready guides work without any keys. To save guides made live, also add `BLOB_READ_WRITE_TOKEN`, which you get from `vercel blob create-store`.
 
 ## How it works
 
-`lib/agent.ts`: identify the app → fetch OAuth metadata and search → read pages → list the gaps and follow up → test the endpoints → write → check.
-
-| Part | File |
-|---|---|
-| Agent loop and prompts | `lib/agent.ts` |
-| Help with a pasted error or rejection | `lib/unstick.ts` |
-| Quote checks and labels | `lib/evidence.ts` |
-| Telling OAuth approval from other reviews | `lib/review.ts` |
-| Finding manifests, APIs and command lines | `lib/leads.ts` |
-| Which steps need a person | `lib/owners.ts` |
-| Sorting and reading waiting times | `lib/wait.ts` |
-| Filled-in links, client metadata, server config and the coding agent task | `lib/prepare.ts` |
-| Composio callback, auth config code and handoff notes | `lib/composio.ts` |
-| Command line tool, packed as `public/cli.tgz` on each build | `cli/`, `scripts/cli.mts` |
-| Live endpoint tests and metadata discovery | `lib/tests.ts` |
-| What the metadata proves about the main API | `lib/protocol.ts` |
-| Search, page reading, blocked private hosts | `lib/net.ts` |
-| "Did you mean" for mistyped apps | `lib/names.ts` |
-| Model choice, fallbacks and time limits | `lib/llm.ts` |
-| Guide format | `lib/schema.ts` |
-
-Stack: Next.js, Vercel AI SDK, Gemini, Exa search, Jina Reader, Vercel Blob. The live site uses a small, fast Gemini model. The five ready guides were built with a larger model, then partly rechecked. See [VERIFICATION.md](VERIFICATION.md).
-
-## Run it
-
-Needs Node 22 or newer.
-
-```bash
-npm install
-cp .env.example .env.local   # add GOOGLE_GENERATIVE_AI_API_KEY and BLOB_READ_WRITE_TOKEN
-npm run dev
-npm test
-npm run cli && node cli/dist/authready.mjs slack   # build and try the command line tool
-npx tsx scripts/eval.mts data/guides   # score a folder of guides
-npm run guides -- "Zoom" "Notion"   # add guides to data/guides
+```text
+find the app → read docs and developer reports → look for gaps → test the endpoints → write → check every quote
 ```
 
-`BLOB_READ_WRITE_TOKEN` comes from `vercel blob create-store`. Without it the ready guides work, but live guides cannot be saved.
+The agent stops where a person has to sign in, pay, accept terms or submit. It prepares everything up to that point, such as a prefilled Slack form, server config and a task for your coding agent. It never creates accounts, and AuthReady stores no provider credentials.
 
-Every push to `main` deploys through Vercel, and pull requests get a preview. A failing test stops the deploy. GitHub Actions runs the same tests plus lint.
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) says which file does what.
+
+## Key decisions
+
+1. **Work and waiting are never added together.** Four hours of work and 12 weeks of waiting need different plans. What the provider promises and what developers report also stay apart.
+2. **Every claim shows where it came from.** It is labelled tested, documented, reported or unverified. Code checks that each quote is on the cited page, and "unknown" is an allowed answer.
+3. **Only a review that blocks your customers counts as approval.** Plugin and directory reviews look similar. They once gave Airtable a false 4 to 8 week wait.
+4. **You can launch before you are approved.** Where Composio runs a shared app, the guide shows how to start on it and move to your own later.
+5. **Five checked guides, not 100 unchecked ones.** The rest of the effort went into live research, because any app can be asked for. A larger library would come from running `npm run guides` over the best-known apps in Composio's list and rechecking the key numbers by hand.
+
+The research behind these is in [docs/STUDY.md](docs/STUDY.md).
+
+## What we checked
+
+We compared the key numbers in the ready guides with the providers' own pages and corrected the ones that were wrong. Then we wrote questions for apps the agent had never seen and ran them on the live site. It got 14 of 18 answers right across six apps.
+
+[VERIFICATION.md](VERIFICATION.md) lists what matched, what was wrong, what we changed and what we could not confirm.
 
 ## Limitations
 
-- Steps behind a login come from docs. We took no app through setup or approval.
-- Difficulty and hands-on time are model estimates, not timed.
-- We have not pressed Create on the prefilled Slack and Linear forms.
-- The Composio code follows its docs and compiles, but has not run with a real API key and OAuth app. The list of shared apps was read on 23 Dec 2026.
-- CIMD and registration support is only what a server advertises. We did not register a client or log in with either.
-- A matching quote proves the words are on the page, not that the provider still works that way. Developer reports skew slow, because people post when stuck.
-- Telling OAuth approval from other reviews relies partly on wording patterns, so it can be wrong.
-- Live guides are thinner than the ready ones, vary between runs and contain mistakes. On six unfamiliar apps, 14 of 18 answers were right. See [VERIFICATION.md](VERIFICATION.md).
-- Free model and search tiers can be slow or run out. Live runs are capped at 50 a day, 15 per visitor, and "Stuck?" answers at 60. The count resets at midnight UTC. `DAILY_RUN_CAP` changes the 50.
-- "Stuck?" answers get the quote check but not the second pass. Secrets are hidden by pattern matching, so remove them yourself too.
-- Pages that block readers or need JavaScript can be missed.
+- We did not take any app through a real setup or approval. Steps behind a login come from the docs.
+- Difficulty and hands-on time are estimates. Nobody has timed them.
+- The Composio code follows its docs and compiles, but has not run against a real account.
+- Live guides are thinner than the ready ones, change between runs and can be wrong. A matching quote proves the words are on the page, not that the page is right.
+- Developer reports lean slow, because people post when they are stuck.
+- Live research runs on free tiers: 50 runs a day, 15 per visitor, reset at midnight UTC. It is sometimes slow or busy. The ready guides always work.
 
-## Optional: command line and coding agents
+## Licence
 
-```bash
-npx -y https://authready-five.vercel.app/cli.tgz guide slack   # try it once
-npm i -g https://authready-five.vercel.app/cli.tgz             # install the `authready` command
-authready me acme.com "Acme AI"   # fill your domain and name into every URL, config and prompt
-authready agent --install                                      # teach your coding agent to use it
-```
-
-Install the command for your agent, because agents are often stopped from running code from a URL. `public/cli.json` lists the package's SHA-256, so you can check the file you downloaded. Any guide URL also works with `.md` or `.json` added.
-
-## Getting to 100 guides
-
-Run `npm run guides` over the best-known apps in Composio's list of 930 that need your own OAuth app (`data/composio.json`). Recheck key numbers by hand, rerun monthly, and flag guides whose quotes have disappeared.
+[MIT](LICENSE). Quotes from provider docs and all product names belong to their owners. This is an independent project, not made or endorsed by Composio.

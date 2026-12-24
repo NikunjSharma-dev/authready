@@ -1,6 +1,6 @@
 # What we checked
 
-Checks were done on 23 December 2026. Each guide also lists its own endpoint tests and the corrections made by the automatic check.
+Checks were done on 23 and 24 December 2026. Each guide also lists its own endpoint tests and the corrections made by the automatic check.
 
 ## Key numbers compared again with the provider's page
 
@@ -62,7 +62,22 @@ What went wrong, and what we changed afterwards:
 - **Strava's community site counted as Strava speaking.** It is now treated as a forum.
 - **Intercom's headline gave a different review time from the guide.** It came from a field with no source. That field no longer reaches the headline.
 
-We ran Spotify again on our own computer with the new version. It now says 5 everywhere, but still does not say who can apply for more. We have not repeated the full test on the public site, so the Spotify guide saved there may still show 25.
+We ran Spotify again on our own computer with the new version. It now says 5 everywhere, but still does not say who can apply for more. We have not repeated the full six-app test on the public site.
+
+### Second look, 24 December
+
+We ran four apps on the public site and compared the main number with the provider's page.
+
+| App | What the guide said | What the page says | Now |
+|---|---|---|---|
+| Webflow | Review time not published | [Within 10 business days](https://developers.webflow.com/apps/docs/marketplace/submitting-your-app) | **Fixed.** Up to 14 days |
+| Spotify | No user limit given | [Up to five users](https://developer.spotify.com/personal/documentation/web-api/concepts/apps) | **Fixed.** Five users |
+| Canva | Longest reported wait: 7 days | The developer wrote "forty-seven days" | **Fixed.** 7 weeks |
+| Miro | 8 to 12 weeks | [Up to 8-12 weeks](https://developers.miro.com/docs/publish-your-app) | Matches |
+
+- **Webflow was the serious one.** The agent had opened the right page. Long pages are shortened to fit the model, and that step cut the sentence with the review time. Sentences with a review time or a user limit are now always kept and pointed out to the model. Spotify's missing limit was fixed by the same change.
+- **Canva was a reading error in our code.** It understood "seven" but not "forty-seven".
+- Miro's guide still says its limit before approval is unknown. Guides saved before this change may be missing a number until someone researches them again.
 
 ## Reviews that are not OAuth approval
 
